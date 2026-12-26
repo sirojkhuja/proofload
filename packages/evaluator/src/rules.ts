@@ -179,6 +179,22 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: 'cache-receives-reads',
+    title: 'Caches can serve reads',
+    level: 'warn',
+    passed: 'No cache receives only writes.',
+    check: (_challenge, design) => {
+      const reads = reachable(design, 'read');
+      const writes = reachable(design, 'write');
+      return design.nodes
+        .filter((n) => n.kind === 'cache' && writes.has(n.id) && !reads.has(n.id))
+        .map((n) => ({
+          message: `${componentName(n)} receives only writes. Route reads to it so it can serve them.`,
+          componentIds: [n.id],
+        }));
+    },
+  },
+  {
     id: 'single-service-instance',
     title: 'No service runs as a single instance',
     level: 'warn',

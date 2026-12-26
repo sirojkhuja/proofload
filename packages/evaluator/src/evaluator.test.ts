@@ -81,6 +81,31 @@ describe('rules', () => {
     expect(failures(edit(change))).toContain(rule);
   });
 
+  const cacheAdvice = (design: Architecture) =>
+    runRules(challenge, design, scenarios[0]).find((r) => r.ruleId === 'cache-receives-reads');
+
+  it.each([
+    ['direct', 2],
+    ['upstream', 1],
+  ] as const)('warns when the %s connection carries only writes to the cache', (_label, edge) => {
+    const design = edit((d) => (d.edges[edge].on = 'write'));
+    expect(cacheAdvice(design)).toMatchObject({
+      status: 'warn',
+      componentIds: ['cache'],
+      message: expect.stringContaining('only writes'),
+    });
+  });
+
+  it('does not warn about a cache that receives reads but not writes', () => {
+    const design = edit((d) => (d.edges[2].on = 'read'));
+    expect(cacheAdvice(design)?.status).toBe('pass');
+  });
+
+  it('leaves a disconnected cache to the unused-components rule', () => {
+    const design = edit((d) => d.edges.splice(2, 1));
+    expect(failures(design)).toEqual(['unused-components']);
+  });
+
   it('does not change the design it checks', () => {
     const before = structuredClone(good);
     runRules(challenge, good, scenarios[0]);
