@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+- New challenge: protect an API from one noisy client
+- Challenges can have several groups of users, with a target for each
+- Compare two attempts side by side, by [@shi1720](https://github.com/shi1720)
+- Measurements explain themselves without hovering, by [@shi1720](https://github.com/shi1720)
+- Advice when a cache only receives writes, by [@SimplyMar](https://github.com/SimplyMar)
+
 ## 0.1.0 (26 December 2026)
 
 First public version.

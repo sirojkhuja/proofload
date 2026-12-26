@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 1,
+  "id": "rate-limiter",
+  "version": "1.0.0",
+  "title": "Protect an API from one noisy client",
+  "summary": "One client suddenly sends 100 times more requests than usual. Keep the API working for everyone else.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 25,
+  "topics": ["Rate limiting", "Overload", "Fairness"],
+  "learningObjectives": [
+    "See how one client can take down a service for everyone.",
+    "Explain why a shared limit does not protect the other clients.",
+    "Choose a limit that allows growth but still protects the system."
+  ],
+  "brief": [
+    "An online shop has an API for its orders. The shop’s own apps use it, and so does a script that a partner company runs.",
+    "One night, a bug makes the partner script repeat its requests as fast as it can. Customers with the shop’s apps did nothing wrong, and they should not notice."
+  ],
+  "requirements": {
+    "functional": [
+      "The shop’s apps can read and create orders.",
+      "The partner script can read and create orders.",
+      "No client can take the API away from the others."
+    ],
+    "nonFunctional": [
+      {
+        "id": "apps-everyday",
+        "label": "The shop apps work, also when they grow",
+        "metric": "success_rate",
+        "client": "apps",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["normal", "growth"]
+      },
+      {
+        "id": "script-everyday",
+        "label": "The partner script works on a normal day",
+        "metric": "success_rate",
+        "client": "script",
+        "operator": "gte",
+        "value": 99,
+        "scenarios": ["normal"]
+      },
+      {
+        "id": "apps-in-flood",
+        "label": "The shop apps work during the flood",
+        "metric": "success_rate",
+        "client": "apps",
+        "operator": "gte",
+        "value": 99.5,
+        "scenarios": ["flood"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Accepted requests are answered quickly",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 200,
+        "scenarios": ["normal", "growth", "flood"]
+      }
+    ],
+    "budgetPoints": 14
+  },
+  "traffic": {
+    "averageReadRps": 2090,
+    "averageWriteRps": 110,
+    "description": "2,000 requests per second from the shop apps and 200 from the partner script. During the flood, the script sends 20,000."
+  },
+  "assumptions": [
+    "One service instance handles 32 requests at a time and spends 5 ms of its own time on each.",
+    "The database handles 20 queries at a time. A read takes 3 ms and a write takes 10 ms. 95% of requests are reads.",
+    "Each group of users in the diagram counts as one client. In a real system, every app user would have their own limit.",
+    "A rate limiter allows short bursts of 200 requests above its limit. It rejects the rest at once, and rejecting costs almost nothing.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "Finding out who a client is",
+    "Asking the partner to fix the script",
+    "Attacks from many addresses at once",
+    "Where the limiter keeps its counters"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 2,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "rate_limiter",
+      "label": "Rate limiter",
+      "description": "Rejects requests above a limit before they reach your service.",
+      "maxCount": 2,
+      "given": {
+        "burst": 200
+      },
+      "editable": [
+        {
+          "param": "ratePerSec",
+          "label": "Requests per second",
+          "help": "Requests above this rate are rejected at once.",
+          "min": 100,
+          "max": 30000,
+          "initial": 1000
+        }
+      ],
+      "choices": [
+        {
+          "param": "scope",
+          "label": "Who shares the limit",
+          "help": "With one limit for everyone, all requests use the same allowance.",
+          "options": [
+            {
+              "value": "global",
+              "label": "One limit for everyone"
+            },
+            {
+              "value": "per_client",
+              "label": "A separate limit for each client"
+            }
+          ],
+          "initial": "global"
+        }
+      ],
+      "cost": {
+        "base": 2
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Holds a slot while it waits for the database.",
+      "maxCount": 3,
+      "given": {
+        "concurrency": 32,
+        "serviceMs": 5
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 32 requests at once.",
+          "min": 1,
+          "max": 20,
+          "initial": 2
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "description": "Stores the orders. Replicas are copies that only serve reads.",
+      "maxCount": 1,
+      "given": {
+        "connections": 20,
+        "readMs": 3,
+        "writeMs": 10
+      },
+      "editable": [
+        {
+          "param": "replicas",
+          "label": "Read replicas",
+          "help": "Extra copies that serve reads. All writes go to the primary.",
+          "min": 0,
+          "max": 4
+        }
+      ],
+      "cost": {
+        "base": 4,
+        "per": {
+          "replicas": 3
+        }
+      }
+    }
+  ],
+  "prediction": {
+    "prompt": "You add one limit of 4,000 requests per second for everyone. During the flood, what happens to the shop apps?",
+    "options": [
+      {
+        "id": "fine",
+        "label": "They work, because the service is protected"
+      },
+      {
+        "id": "slow",
+        "label": "They work, but more slowly"
+      },
+      {
+        "id": "fail",
+        "label": "Most of their requests are rejected"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "who-suffers",
+      "prompt": "Before your change, why did the shop apps fail during the flood? Use a number from your test.",
+      "help": "Compare the success of the two groups of users.",
+      "rubricItemIds": ["shared-resource"]
+    },
+    {
+      "id": "limit-choice",
+      "prompt": "How did you choose your limit, and who shares it? What happens if it is much lower or much higher?",
+      "rubricItemIds": ["fair-limit", "right-size"]
+    },
+    {
+      "id": "tradeoff",
+      "prompt": "What did you give up? Think about good requests that could be rejected, and about another design that would also work.",
+      "rubricItemIds": ["tradeoffs"]
+    }
+  ],
+  "scenarios": ["normal", "growth", "flood"],
+  "solutions": ["limit-per-client", "limit-the-partner"],
+  "flawed": ["no-limit", "shared-limit", "limit-too-low", "limit-too-high", "more-servers"],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My orders API",
+    "nodes": [
+      {
+        "id": "apps",
+        "kind": "client",
+        "label": "Shop apps",
+        "pos": [0, 40]
+      },
+      {
+        "id": "script",
+        "kind": "client",
+        "label": "Partner script",
+        "pos": [0, 260]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [330, 150]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Orders service",
+        "pos": [620, 150],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders database",
+        "pos": [910, 150],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "apps",
+        "to": "lb"
+      },
+      {
+        "from": "script",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

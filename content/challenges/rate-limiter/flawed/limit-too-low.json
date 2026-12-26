@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "id": "limit-too-low",
+  "title": "A limit that is too low",
+  "reason": "Each client has its own limit, but it is below the apps’ normal traffic. Customers are rejected every day.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "apps-everyday",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "apps-everyday",
+        "scenarioId": "growth"
+      },
+      {
+        "requirementId": "apps-in-flood",
+        "scenarioId": "flood"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Limit too low",
+    "nodes": [
+      {
+        "id": "apps",
+        "kind": "client",
+        "label": "Shop apps",
+        "pos": [0, 40]
+      },
+      {
+        "id": "script",
+        "kind": "client",
+        "label": "Partner script",
+        "pos": [0, 260]
+      },
+      {
+        "id": "limit",
+        "kind": "rate_limiter",
+        "label": "Rate limiter",
+        "pos": [280, 150],
+        "params": {
+          "ratePerSec": 1500,
+          "scope": "per_client",
+          "burst": 200
+        }
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [560, 150]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Orders service",
+        "pos": [830, 150],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders database",
+        "pos": [1110, 150],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "apps",
+        "to": "limit"
+      },
+      {
+        "from": "script",
+        "to": "limit"
+      },
+      {
+        "from": "limit",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

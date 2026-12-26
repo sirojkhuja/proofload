@@ -1,4 +1,4 @@
-<p align="center"><img src="apps/web/public/favicon.svg" width="64" height="64" alt=""></p>
+<p align="center"><img src="apps/web/public/favicon.svg" width="88" height="88" alt="Proofload logo"></p>
 <h1 align="center">Proofload</h1>
 <p align="center">Learn system design by building an architecture, testing it under load and defending your choices.</p>
 <p align="center">
@@ -31,7 +31,7 @@ In **Test → Your attempts**, choose **Compare attempts** to see two saved resu
 
 ## Project status
 
-Early. There is one complete challenge, a URL shortener, and more are [planned](ROADMAP.md).
+Early. There are two complete challenges, a URL shortener and a rate limiter, and more are [planned](ROADMAP.md).
 
 We have **not yet shown** that these reviews help people learn. The [experiment](evals/README.md) to find out is ready to run, and we are looking for reviewers and learners to take part.
 

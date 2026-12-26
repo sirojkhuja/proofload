@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "shared-resource",
+      "title": "Sees what is shared",
+      "strongAnswer": "Explains that both clients use the same service slots and database, so the script’s requests fill them and the apps’ requests are rejected or wait too long. Supports it with a measurement.",
+      "watchFor": "Saying only that the traffic was too high, without explaining why the innocent client suffered too.",
+      "evidence": ["simulation", "answer"]
+    },
+    {
+      "id": "fair-limit",
+      "title": "Separates the clients",
+      "strongAnswer": "Explains that a limit shared by everyone is used up by the noisiest client, so each client needs its own allowance or its own path.",
+      "watchFor": "Believing that any limit protects the apps because the service is no longer overloaded.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "right-size",
+      "title": "Chooses the size of the limit",
+      "strongAnswer": "Bases the limit on normal traffic with room to grow, and on what the system can handle. Describes the problem on both sides: too low rejects good requests, too high protects nothing.",
+      "watchFor": "Picking a round number with no link to the traffic or the capacity.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "tradeoffs",
+      "title": "Weighs the alternatives",
+      "strongAnswer": "Names a real cost, such as rejecting a client that grows for a good reason, and compares the design with another option.",
+      "watchFor": "Listing benefits only, or suggesting more servers without checking the cost.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "no-limit",
+  "title": "No protection",
+  "reason": "The flood fills the service and the database, so requests from both clients fail.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "apps-in-flood",
+        "scenarioId": "flood"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "flood"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "No protection",
+    "nodes": [
+      {
+        "id": "apps",
+        "kind": "client",
+        "label": "Shop apps",
+        "pos": [0, 40]
+      },
+      {
+        "id": "script",
+        "kind": "client",
+        "label": "Partner script",
+        "pos": [0, 260]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [560, 150]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Orders service",
+        "pos": [830, 150],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders database",
+        "pos": [1110, 150],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "apps",
+        "to": "lb"
+      },
+      {
+        "from": "script",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "Compare the two groups",
+      "text": "Run the tests and open the measurements for the script flood. How many requests succeed for the shop apps, and how many for the script?"
+    },
+    {
+      "title": "Stop requests early",
+      "text": "A rejected request is cheap if it never reaches the service. Put something between the clients and the load balancer."
+    },
+    {
+      "title": "Who uses up the allowance?",
+      "text": "With one limit for everyone, 20,000 script requests and 2,000 app requests compete for the same places. Who gets most of them?"
+    },
+    {
+      "title": "Find the right size",
+      "text": "The apps send up to 2,400 requests per second. The database can finish roughly 6,000. A limit for each client has to fit between those two needs, even when both clients use all of it."
+    }
+  ]
+}

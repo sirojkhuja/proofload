@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "flood",
+  "version": "1.0.0",
+  "title": "Script flood",
+  "question": "Do the shop apps still work when the script sends 100 times more?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 22000,
+    "readRatio": 0.95,
+    "clientTimeoutMs": 1000,
+    "mix": {
+      "apps": 2000,
+      "script": 20000
+    }
+  },
+  "limitations": [
+    "The script keeps the same speed when its requests are rejected. A real client might slow down, or try even harder."
+  ]
+}

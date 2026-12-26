@@ -41,6 +41,7 @@ Do not guess results. Run `--verbose` and use what the simulator measured.
 ## Scenarios
 
 - Failures name a kind of component, such as `"targetKind": "cache"`, because every learner uses different ids.
+- With several groups of users, `run.mix` gives each group its share of the traffic, and a target can name one group with `client`.
 - `onlyWith` skips a scenario for designs without that component. A design with no cache cannot lose one.
 - `overrides` change settings for one test, such as starting with an empty cache.
 - Put anything the test simplifies in `limitations`. Learners see it next to the results.

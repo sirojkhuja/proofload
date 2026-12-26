@@ -1,0 +1,61 @@
+{
+  "schemaVersion": 1,
+  "design": "shared-limit",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "who-suffers": "The script sent so many requests that the service and the database were full.",
+    "limit-choice": "I chose 4,000 per second for everyone, because the database can handle about 6,000. Now the service is safe.",
+    "tradeoff": "Some requests are rejected, but that is better than an outage."
+  },
+  "review": {
+    "summary": "Your limit protects the service, and you sized it with the database in mind. It does not protect the shop apps yet, because they share the allowance with the script.",
+    "strengths": [
+      {
+        "title": "You based the limit on capacity",
+        "explanation": "You compared the limit with what the database can handle. Accepted requests stay fast during the flood.",
+        "evidenceRefs": ["answer:limit-choice", "req:fast-responses:flood"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "The script uses up the shared limit",
+        "category": "availability",
+        "severity": "critical",
+        "explanation": "Every request competes for the same places, and the script sends far more of them. Most requests from the shop apps are rejected during the flood.",
+        "evidenceRefs": ["req:apps-in-flood:flood", "answer:limit-choice"],
+        "affectedComponentIds": ["limit", "apps"],
+        "suggestedImprovement": "Change who shares the limit, then compare the success of the two groups of users in the flood test.",
+        "tradeoff": "With separate limits, the total that can reach the service is higher than one limit, so check that the database can take it.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "shared-resource",
+        "status": "partially_addressed",
+        "explanation": "You named what was full. Add why that also hurt the shop apps, and support it with a number.",
+        "evidenceRefs": ["answer:who-suffers"]
+      },
+      {
+        "rubricItemId": "fair-limit",
+        "status": "not_addressed",
+        "explanation": "You did not say who shares the limit, and that is what decides the result here.",
+        "evidenceRefs": ["answer:limit-choice", "req:apps-in-flood:flood"]
+      },
+      {
+        "rubricItemId": "right-size",
+        "status": "partially_addressed",
+        "explanation": "You used the capacity of the database. Also say how much the clients normally need.",
+        "evidenceRefs": ["answer:limit-choice"]
+      },
+      {
+        "rubricItemId": "tradeoffs",
+        "status": "partially_addressed",
+        "explanation": "You accepted that some requests are rejected. Say whose requests those are, and compare another design.",
+        "evidenceRefs": ["answer:tradeoff"]
+      }
+    ],
+    "nextExperiment": "Give each client its own limit and run the script flood again.",
+    "nextQuestion": "The partner calls and says its traffic has doubled for a good reason. How would you find out, and what would you change?"
+  }
+}

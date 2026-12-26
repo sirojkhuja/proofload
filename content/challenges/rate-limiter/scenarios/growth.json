@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "growth",
+  "version": "1.0.0",
+  "title": "Busy season",
+  "question": "Do the shop apps still get through with 20% more traffic?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 2600,
+    "readRatio": 0.95,
+    "clientTimeoutMs": 1000,
+    "mix": {
+      "apps": 2400,
+      "script": 200
+    }
+  },
+  "limitations": []
+}

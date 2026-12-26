@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "normal",
+  "version": "1.0.0",
+  "title": "Normal day",
+  "question": "Does everyone get through when nothing is wrong?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 2200,
+    "readRatio": 0.95,
+    "clientTimeoutMs": 1000,
+    "mix": {
+      "apps": 2000,
+      "script": 200
+    }
+  },
+  "limitations": []
+}

@@ -13,9 +13,10 @@ If evidence does not make reviews better, we will change direction and offer the
 
 ## Next: more to learn
 
-- [ ] Two more challenges, probably a rate limiter and a news feed
+- [x] A second challenge: protect an API with a rate limiter
+- [ ] A third challenge: a news feed
 - [ ] Five short lessons linked to the challenges
-- [ ] Compare any two attempts side by side
+- [x] Compare any two attempts side by side
 - [ ] Prepare the interface for translation, then Uzbek and Russian
 - [ ] A challenge or fix from an outside contributor
 

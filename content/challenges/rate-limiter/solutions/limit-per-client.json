@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "id": "limit-per-client",
+  "title": "A separate limit for each client",
+  "role": "reference",
+  "summary": "One rate limiter in front of the API gives each client its own allowance of 2,500 requests per second.",
+  "explanation": [
+    "The script can use up only its own allowance. The apps never compete with it for a place.",
+    "The limit is a little above the apps’ busiest traffic. Even when both clients use all of it, the database can keep up."
+  ],
+  "preferWhen": [
+    "You have many clients and do not know which one will cause trouble.",
+    "You want one rule that covers clients you add later."
+  ],
+  "tradeoffs": [
+    "A client that grows for a good reason is rejected until you raise its limit.",
+    "The limiter has to know who sent each request."
+  ],
+  "notModelled": ["Keeping the counters in step when several limiters run at the same time."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "A separate limit for each client",
+    "nodes": [
+      {
+        "id": "apps",
+        "kind": "client",
+        "label": "Shop apps",
+        "pos": [0, 40]
+      },
+      {
+        "id": "script",
+        "kind": "client",
+        "label": "Partner script",
+        "pos": [0, 260]
+      },
+      {
+        "id": "limit",
+        "kind": "rate_limiter",
+        "label": "Rate limiter",
+        "pos": [280, 150],
+        "params": {
+          "ratePerSec": 2500,
+          "scope": "per_client",
+          "burst": 200
+        }
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [560, 150]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Orders service",
+        "pos": [830, 150],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders database",
+        "pos": [1110, 150],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "apps",
+        "to": "limit"
+      },
+      {
+        "from": "script",
+        "to": "limit"
+      },
+      {
+        "from": "limit",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}
