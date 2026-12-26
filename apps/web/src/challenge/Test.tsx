@@ -154,8 +154,9 @@ function ScenarioResult({ id }: { id: string }) {
           <tbody>
             {run.systemMetrics.map((m) => (
               <tr key={m.key}>
-                <th scope="row" title={METRICS[m.key].definition}>
+                <th scope="row">
                   {METRICS[m.key].label}
+                  <span className="small">{METRICS[m.key].definition}</span>
                 </th>
                 <td>{formatMetric(m)}</td>
               </tr>
@@ -165,8 +166,9 @@ function ScenarioResult({ id }: { id: string }) {
                 const node = design.nodes.find((n) => n.id === c.componentId);
                 return (
                   <tr key={`${c.componentId}-${m.key}`}>
-                    <th scope="row" title={METRICS[m.key].definition}>
+                    <th scope="row">
                       {node ? componentName(node) : c.name}, {METRICS[m.key].label.toLowerCase()}
+                      <span className="small">{METRICS[m.key].definition}</span>
                     </th>
                     <td>{formatMetric(m)}</td>
                   </tr>

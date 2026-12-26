@@ -53,6 +53,35 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+test('measurement definitions are available by keyboard and touch', async ({ page }, info) => {
+  await page.goto(CHALLENGE);
+  await runTests(page);
+  const measurements = page.locator('summary').filter({ hasText: 'All measurements' }).first();
+  if (info.project.name === 'mobile') {
+    await measurements.tap();
+  } else {
+    await measurements.focus();
+    await measurements.press('Enter');
+  }
+  const table = page.getByRole('table', { name: /^Measurements for / }).first();
+  await expect(
+    table
+      .getByRole('rowheader', { name: /Successful requests/ })
+      .getByText('Share of user requests in the measured period that succeeded.'),
+  ).toBeVisible();
+  await expect(
+    table
+      .getByRole('rowheader', { name: /, busy/ })
+      .getByText('Average share of processing slots in use in the measured period.')
+      .first(),
+  ).toBeVisible();
+
+  await check(page, 'measurements');
+  if (process.env.SHOTS) {
+    await table.screenshot({ path: `${process.env.SHOTS}/${info.project.name}-measurements.png` });
+  }
+});
+
 test('unknown pages explain themselves', async ({ page }) => {
   await page.goto('challenges/nope/');
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
