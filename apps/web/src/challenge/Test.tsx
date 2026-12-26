@@ -8,6 +8,7 @@ import {
 } from '@proofload/domain';
 import type { RequirementResult } from '@proofload/evaluator';
 import { StatusIcon } from '../ui/icons.tsx';
+import { AttemptComparison } from './AttemptComparison.tsx';
 import { isStale, useWorkspace } from './workspace.ts';
 
 const iconFor = (s: RequirementResult['status']) => (s === 'pass' || s === 'fail' ? s : 'none');
@@ -243,6 +244,7 @@ function Attempts() {
           </li>
         ))}
       </ol>
+      <AttemptComparison attempts={attempts} pack={pack} />
     </section>
   );
 }

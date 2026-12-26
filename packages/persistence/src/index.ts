@@ -34,6 +34,8 @@ export interface Attempt extends TestResult {
   challengeId: string;
   createdAt: string;
   document: DesignDocument;
+  /** Absent on attempts saved before points were recorded. */
+  complexityPoints?: number;
 }
 
 interface Schema extends DBSchema {

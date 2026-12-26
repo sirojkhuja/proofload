@@ -27,6 +27,8 @@ A simulator measures the results, and fixed rules decide whether your design pas
 
 No account is needed. Your work stays in your browser.
 
+In **Test → Your attempts**, choose **Compare attempts** to see two saved results and their complexity points. The table flags differences in challenge or engine version.
+
 ## Project status
 
 Early. There is one complete challenge, a URL shortener, and more are [planned](ROADMAP.md).

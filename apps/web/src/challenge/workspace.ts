@@ -10,7 +10,7 @@ import {
   type Connection,
   type DesignDocument,
 } from '@proofload/domain';
-import { evaluateOutcome, runRules, type RuleResult } from '@proofload/evaluator';
+import { designCost, evaluateOutcome, runRules, type RuleResult } from '@proofload/evaluator';
 import { Store, type Attempt, type Draft, type TestResult } from '@proofload/persistence';
 import type { ReviewReport } from '@proofload/review-contracts';
 import { ENGINE_VERSION, scenarioApplies } from '@proofload/simulator-adapter';
@@ -326,6 +326,7 @@ export function createWorkspace(
             challengeId: challenge.id,
             createdAt: new Date().toISOString(),
             document: structuredClone(document),
+            complexityPoints: designCost(challenge, design),
           };
           set((w) => ({
             result,
