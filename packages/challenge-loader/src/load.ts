@@ -111,6 +111,16 @@ export function loadChallenge(files: Record<string, unknown>): LoadResult {
       return;
     }
     checkParams('challenge.json', ['components', i, 'given'], c.kind, c.given);
+    c.choices.forEach((choice, j) => {
+      const path = ['components', i, 'choices', j];
+      choice.options.forEach((o, k) => {
+        const problem = paramProblem(c.kind, choice.param, o.value);
+        if (problem) report('challenge.json', [...path, 'options', k, 'value'], problem);
+      });
+      if (!choice.options.some((o) => o.value === choice.initial)) {
+        report('challenge.json', [...path, 'initial'], 'is not one of the options');
+      }
+    });
     c.editable.forEach((e, j) => {
       const path = ['components', i, 'editable', j];
       if (e.min > e.max) report('challenge.json', [...path, 'min'], 'is larger than max');
@@ -123,15 +133,20 @@ export function loadChallenge(files: Record<string, unknown>): LoadResult {
   });
   checkDesign('challenge.json', ['start'], challenge.start);
 
+  const clients = challenge.start.nodes.filter((n) => n.kind === 'client').map((n) => n.id);
   const scenarioIds = new Set(challenge.scenarios);
-  challenge.requirements.nonFunctional.forEach((r, i) =>
+  challenge.requirements.nonFunctional.forEach((r, i) => {
+    if (r.client && !clients.includes(r.client)) {
+      const path = ['requirements', 'nonFunctional', i, 'client'];
+      report('challenge.json', path, `no group of users "${r.client}" in the starting design`);
+    }
     r.scenarios.forEach((id, j) => {
       if (!scenarioIds.has(id)) {
         const path = ['requirements', 'nonFunctional', i, 'scenarios', j];
         report('challenge.json', path, `unknown scenario "${id}"`);
       }
-    }),
-  );
+    });
+  });
   if (rubric) {
     const rubricIds = new Set(rubric.items.map((r) => r.id));
     challenge.questions.forEach((q, i) =>
@@ -149,6 +164,11 @@ export function loadChallenge(files: Record<string, unknown>): LoadResult {
 
   for (const s of scenarios) {
     const file = `scenarios/${s.id}.json`;
+    const mixed = Object.keys(s.run.mix ?? {});
+    const covered = clients.every((id) => mixed.includes(id)) && mixed.length === clients.length;
+    if ((s.run.mix || clients.length > 1) && !covered) {
+      report(file, ['run', 'mix'], `must give a share to exactly: ${clients.join(', ')}`);
+    }
     if (s.onlyWith && !kinds.has(s.onlyWith)) {
       report(file, ['onlyWith'], `"${s.onlyWith}" is not available in this challenge`);
     }

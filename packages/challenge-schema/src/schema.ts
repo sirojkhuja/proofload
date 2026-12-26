@@ -14,15 +14,22 @@ const systemMetrics = Object.entries(METRICS)
   .filter(([, m]) => m.scope === 'system')
   .map(([key]) => key) as [MetricKey, ...MetricKey[]];
 
-export const requirementSchema = z.strictObject({
-  id: idSchema,
-  label: text(120),
-  metric: z.enum(systemMetrics),
-  operator: z.enum(['lte', 'gte']),
-  /** Percentages are 0 to 100. */
-  value: z.number(),
-  scenarios: z.array(idSchema).min(1),
-});
+export const requirementSchema = z
+  .strictObject({
+    id: idSchema,
+    label: text(120),
+    /** Measures only this group of users. Works with `success_rate`. */
+    client: idSchema.optional(),
+    metric: z.enum(systemMetrics),
+    operator: z.enum(['lte', 'gte']),
+    /** Percentages are 0 to 100. */
+    value: z.number(),
+    scenarios: z.array(idSchema).min(1),
+  })
+  .refine((r) => !r.client || r.metric === 'success_rate', {
+    path: ['client'],
+    message: 'only success_rate can be measured for one group of users',
+  });
 export type Requirement = z.infer<typeof requirementSchema>;
 
 /** A setting the learner may change, and how far. */
@@ -36,6 +43,19 @@ export const editableParamSchema = z.strictObject({
   initial: z.number().int().optional(),
 });
 
+/** A setting with a few named options, such as how a limit is shared. */
+export const choiceParamSchema = z.strictObject({
+  param: text(40),
+  label: text(60),
+  help: text(240),
+  options: z
+    .array(z.strictObject({ value: text(40), label: text(80) }))
+    .min(2)
+    .max(6),
+  /** Value of a newly added component. */
+  initial: text(40),
+});
+
 export const allowedComponentSchema = z.strictObject({
   kind: text(40),
   label: text(40),
@@ -44,6 +64,7 @@ export const allowedComponentSchema = z.strictObject({
   /** Fixed by the challenge. The learner cannot change these. */
   given: z.record(z.string(), paramValueSchema).default({}),
   editable: z.array(editableParamSchema).default([]),
+  choices: z.array(choiceParamSchema).default([]),
   /** Complexity points: `base` once, plus `per` for each unit of the named setting. */
   cost: z.strictObject({
     base: z.number().min(0),
@@ -133,6 +154,8 @@ export const scenarioSchema = z.strictObject({
     rps: z.number().min(1).max(100_000),
     readRatio: z.number().min(0).max(1),
     clientTimeoutMs: z.number().min(1).max(60_000),
+    /** Each user group's share of the traffic, by component id. Needed with several groups. */
+    mix: z.record(idSchema, z.number().min(0)).optional(),
     keys: z
       .strictObject({
         count: z.number().int().min(1).max(1_000_000),

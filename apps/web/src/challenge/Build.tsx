@@ -134,6 +134,9 @@ function ComponentSettings({ id }: { id: string }) {
           value={Number(node.params?.[e.param] ?? e.min)}
         />
       ))}
+      {allowed?.choices.map((c) => (
+        <ChoiceField key={c.param} id={id} field={c} value={String(node.params?.[c.param] ?? '')} />
+      ))}
       {allowed && Object.keys(allowed.given).some((k) => GIVEN_LABELS[k]) && (
         <>
           <h3>Fixed in this challenge</h3>
@@ -250,6 +253,39 @@ function NumberField({
       <p id={`${inputId}-help`} className="small">
         {field.help} From {field.min.toLocaleString('en-US')} to {field.max.toLocaleString('en-US')}
         .
+      </p>
+    </div>
+  );
+}
+
+function ChoiceField({
+  id,
+  field,
+  value,
+}: {
+  id: string;
+  field: AllowedComponent['choices'][number];
+  value: string;
+}) {
+  const setParam = useWorkspace((w) => w.setParam);
+  const inputId = `setting-${field.param}`;
+  return (
+    <div className="field">
+      <label htmlFor={inputId}>{field.label}</label>
+      <select
+        id={inputId}
+        value={value}
+        aria-describedby={`${inputId}-help`}
+        onChange={(e) => setParam(id, field.param, e.target.value)}
+      >
+        {field.options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <p id={`${inputId}-help`} className="small">
+        {field.help}
       </p>
     </div>
   );

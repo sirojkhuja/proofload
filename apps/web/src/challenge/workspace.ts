@@ -49,7 +49,7 @@ export interface Workspace {
   highlight: (ids: string[]) => void;
   addComponent: (kind: string) => void;
   removeComponent: (id: string) => void;
-  setParam: (id: string, param: string, value: number) => void;
+  setParam: (id: string, param: string, value: number | string) => void;
   rename: (id: string, label: string) => void;
   move: (positions: Record<string, [number, number]>) => void;
   connect: (from: string, to: string) => string | null;
@@ -175,7 +175,8 @@ export function createWorkspace(
         edit(
           (d) => {
             const bottom = Math.max(0, ...d.nodes.map((n) => n.pos[1]));
-            const params = { ...allowed.given, ...editable };
+            const choices = Object.fromEntries(allowed.choices.map((c) => [c.param, c.initial]));
+            const params = { ...allowed.given, ...editable, ...choices };
             d.nodes.push({
               id,
               kind,
@@ -187,14 +188,18 @@ export function createWorkspace(
           { selection: { type: 'component', id } },
         );
       },
-      removeComponent: (id) =>
+      removeComponent: (id) => {
+        // The users come with the challenge.
+        const node = get().document.design.nodes.find((n) => n.id === id);
+        if (!node || node.kind === 'client') return;
         edit(
           (d) => {
             d.nodes = d.nodes.filter((n) => n.id !== id);
             d.edges = d.edges.filter((e) => e.from !== id && e.to !== id);
           },
           { selection: null, highlighted: [] },
-        ),
+        );
+      },
       setParam: (id, param, value) =>
         edit((d) => {
           const node = d.nodes.find((n) => n.id === id);

@@ -29,9 +29,13 @@ interface Rule {
   check: (challenge: Challenge, design: Architecture, scenario: ScenarioFile) => Problem[];
 }
 
-/** Everything a request of this type can reach from the users. */
-function reachable(design: Architecture, op: 'read' | 'write'): Set<string> {
-  const queue = design.nodes.filter((n) => n.kind === 'client').map((n) => n.id);
+/** Everything a request of this type can reach, by default from any group of users. */
+function reachable(
+  design: Architecture,
+  op: 'read' | 'write',
+  from = design.nodes.filter((n) => n.kind === 'client').map((n) => n.id),
+): Set<string> {
+  const queue = [...from];
   const seen = new Set(queue);
   for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
     for (const edge of design.edges) {
@@ -48,11 +52,40 @@ function reachable(design: Architecture, op: 'read' | 'write'): Set<string> {
 const allowedFor = (challenge: Challenge, node: Component) =>
   challenge.components.find((c) => c.kind === node.kind);
 
+const numberProblems = (challenge: Challenge, node: Component): Problem[] =>
+  (allowedFor(challenge, node)?.editable ?? []).flatMap(({ param, label, min, max }) => {
+    const value = node.params?.[param];
+    const ok = typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+    if (ok) return [];
+    const message = `${label} on ${componentName(node)} must be a whole number from ${min} to ${max}.`;
+    return [{ message, componentIds: [node.id] }];
+  });
+
+const choiceProblems = (challenge: Challenge, node: Component): Problem[] =>
+  (allowedFor(challenge, node)?.choices ?? [])
+    .filter((c) => !c.options.some((o) => o.value === node.params?.[c.param]))
+    .map((c) => ({
+      message: `Choose a valid option for "${c.label}" on ${componentName(node)}.`,
+      componentIds: [node.id],
+    }));
+
 const reaches =
-  (op: 'read' | 'write', kind: string, message: string): Rule['check'] =>
+  (op: 'read' | 'write'): Rule['check'] =>
   (_challenge, design) => {
-    const ids = reachable(design, op);
-    return design.nodes.some((n) => n.kind === kind && ids.has(n.id)) ? [] : [{ message }];
+    const clients = design.nodes.filter((n) => n.kind === 'client');
+    const cutOff = clients.filter((client) => {
+      const ids = reachable(design, op, [client.id]);
+      return !design.nodes.some((n) => n.kind === 'database' && ids.has(n.id));
+    });
+    if (clients.length > 0 && cutOff.length === 0) return [];
+    const who =
+      cutOff.length === clients.length ? 'the users' : cutOff.map(componentName).join(' and ');
+    return [
+      {
+        message: `No ${op} path connects ${who} to a database.`,
+        ...(cutOff.length < clients.length ? { componentIds: cutOff.map((n) => n.id) } : {}),
+      },
+    ];
   };
 
 export const RULES: Rule[] = [
@@ -92,6 +125,25 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: 'original-users',
+    title: 'The groups of users are unchanged',
+    level: 'fail',
+    passed: 'Every group of users in the brief is in the diagram.',
+    check: (challenge, design) => {
+      const expected = challenge.start.nodes.filter((n) => n.kind === 'client');
+      const actual = design.nodes.filter((n) => n.kind === 'client');
+      const missing = expected.filter((e) => !actual.some((n) => n.id === e.id));
+      const extra = actual.filter((n) => !expected.some((e) => e.id === n.id));
+      return [
+        ...missing.map((n) => ({ message: `${componentName(n)} is missing from the diagram.` })),
+        ...extra.map((n) => ({
+          message: `${componentName(n)} is not part of this challenge.`,
+          componentIds: [n.id],
+        })),
+      ];
+    },
+  },
+  {
     id: 'fixed-settings',
     title: 'Settings fixed by the challenge are unchanged',
     level: 'fail',
@@ -100,7 +152,7 @@ export const RULES: Rule[] = [
       design.nodes.flatMap((node) => {
         const allowed = allowedFor(challenge, node);
         if (!allowed) return [];
-        const editable = new Set(allowed.editable.map((e) => e.param));
+        const editable = new Set([...allowed.editable, ...allowed.choices].map((e) => e.param));
         const names = new Set([...Object.keys(allowed.given), ...Object.keys(node.params ?? {})]);
         return [...names]
           .filter(
@@ -121,19 +173,7 @@ export const RULES: Rule[] = [
     passed: 'Every setting is within its limits.',
     check: (challenge, design) =>
       design.nodes.flatMap((node) =>
-        (allowedFor(challenge, node)?.editable ?? []).flatMap(({ param, label, min, max }) => {
-          const value = node.params?.[param];
-          const ok =
-            typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
-          return ok
-            ? []
-            : [
-                {
-                  message: `${label} on ${componentName(node)} must be a whole number from ${min} to ${max}.`,
-                  componentIds: [node.id],
-                },
-              ];
-        }),
+        numberProblems(challenge, node).concat(choiceProblems(challenge, node)),
       ),
   },
   {
@@ -141,14 +181,14 @@ export const RULES: Rule[] = [
     title: 'Reads can reach the database',
     level: 'fail',
     passed: 'There is a read path from the users to a database.',
-    check: reaches('read', 'database', 'No read path connects the users to a database.'),
+    check: reaches('read'),
   },
   {
     id: 'writes-reach-database',
     title: 'Writes can reach the database',
     level: 'fail',
     passed: 'There is a write path from the users to a database.',
-    check: reaches('write', 'database', 'No write path connects the users to a database.'),
+    check: reaches('write'),
   },
   {
     id: 'complexity-budget',

@@ -70,6 +70,13 @@ export const METRICS = {
     basis: 'measured',
     definition: 'Requests rejected or failed by this component itself.',
   },
+  client_success_rate: {
+    label: 'Successful requests',
+    unit: '%',
+    scope: 'component',
+    basis: 'measured',
+    definition: 'Share of the requests from this group of users that succeeded.',
+  },
   hit_ratio: {
     label: 'Cache hits',
     unit: '%',

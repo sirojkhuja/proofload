@@ -49,10 +49,21 @@ export function prepareRun(
     }
   }
 
+  const { seed, durationS, warmupS, rps, readRatio, clientTimeoutMs, keys, mix } = file.run;
+  if (mix) {
+    // The engine accepts weights up to 1000, and only their ratio matters.
+    const top = Math.max(...Object.values(mix));
+    for (const node of copy.nodes) {
+      const share = Object.hasOwn(mix, node.id) ? mix[node.id] : undefined;
+      if (node.kind === 'client' && share !== undefined && top > 0) {
+        node.params = { ...node.params, weight: (share / top) * 1000 };
+      }
+    }
+  }
+
   const parsedDesign = parseDesign(copy);
   if (!parsedDesign.ok) throw toError(parsedDesign.issues);
 
-  const { seed, durationS, warmupS, rps, readRatio, clientTimeoutMs, keys } = file.run;
   const events = file.faults.flatMap((fault): unknown[] => {
     if (fault.type === 'spike') return [fault];
     const { targetKind, ...event } = fault;

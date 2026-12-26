@@ -87,6 +87,33 @@ describe('runScenario', () => {
   });
 });
 
+describe('several groups of users', () => {
+  it('splits the traffic by the mix and measures each group', async () => {
+    const two = design(20);
+    two.nodes.push({ id: 'bot', kind: 'client', pos: [0, 100] });
+    two.nodes.push({
+      id: 'limit',
+      kind: 'rate_limiter',
+      pos: [100, 100],
+      params: { ratePerSec: 100, burst: 100 },
+    });
+    two.edges.push({ from: 'bot', to: 'limit' }, { from: 'limit', to: 'api' });
+    const mixed = { ...scenario, run: { ...scenario.run, mix: { users: 1500, bot: 500 } } };
+    expect(prepareRun(two, mixed).design.nodes.find((n) => n.id === 'users')?.params?.weight).toBe(
+      1000,
+    );
+    const run = await runScenario(two, mixed);
+    const success = (id: string) =>
+      run.componentMetrics
+        .find((c) => c.componentId === id)
+        ?.metrics.find((m) => m.key === 'client_success_rate')?.value;
+    expect(success('users')).toBeGreaterThan(99.9);
+    // About 250 requests per second against a limit of 100.
+    expect(success('bot')).toBeGreaterThan(30);
+    expect(success('bot')).toBeLessThan(50);
+  });
+});
+
 describe('invalid input', () => {
   it('explains what is wrong', async () => {
     const broken = design(20);

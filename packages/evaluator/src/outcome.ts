@@ -44,7 +44,11 @@ export function evaluateOutcome(
       }
       const run = runs.find((r) => r.scenarioId === scenarioId);
       if (!run) return { ...base, status: 'not_run' };
-      const actual = run.systemMetrics.find((m) => m.key === metric)?.value;
+      const actual = requirement.client
+        ? run.componentMetrics
+            .find((c) => c.componentId === requirement.client)
+            ?.metrics.find((m) => m.key === 'client_success_rate')?.value
+        : run.systemMetrics.find((m) => m.key === metric)?.value;
       // A run in which nothing succeeded has no latency, and must not pass a latency target.
       if (actual === undefined) return { ...base, status: 'fail' };
       const truncated = run.diagnostics.some((d) => d.code === 'truncated');

@@ -23,7 +23,7 @@ function size({ kind, params }: Component): string {
       : `primary + ${replicas} replica${replicas > 1 ? 's' : ''}`;
   }
   if (kind === 'rate_limiter')
-    return `${Number(params?.ratePerSec).toLocaleString('en-US')} per second`;
+    return `${Number(params?.ratePerSec).toLocaleString('en-US')}/s ${params?.scope === 'per_client' ? 'per client' : 'shared'}`;
   const n = params?.instances;
   return typeof n === 'number' ? `${n} instance${n === 1 ? '' : 's'}` : '';
 }

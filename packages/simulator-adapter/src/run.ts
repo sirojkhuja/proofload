@@ -37,7 +37,13 @@ function componentMetrics(id: string, node: NodeResult): ComponentMetrics {
   add('peak_utilization', node.peakUtilization, 100);
   add('max_queue', node.maxQueue);
   add('hit_ratio', node.hitRatio, 100);
-  add('failed_here', sum(node.origin));
+  if (node.kind === 'client') {
+    // Without a finished request there is no share to report.
+    const total = node.ok + node.fail;
+    add('client_success_rate', total > 0 ? node.ok / total : undefined, 100);
+  } else {
+    add('failed_here', sum(node.origin));
+  }
   return { componentId: id, name: node.label, metrics };
 }
 
