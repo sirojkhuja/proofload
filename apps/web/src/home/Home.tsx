@@ -14,7 +14,7 @@ export function Home() {
             choices and find out what you missed.
           </p>
           <Link to="challenges/url-shortener" className="button primary">
-            Start the first challenge
+            Start with a URL shortener
           </Link>
           <p className="small">Free and open source. No account needed.</p>
         </div>

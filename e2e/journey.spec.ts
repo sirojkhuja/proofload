@@ -3,7 +3,7 @@ import { CHALLENGE, answerQuestions, buildPassingDesign, runTests, step } from '
 
 test('a learner completes the challenge from brief to review', async ({ page }) => {
   await page.goto('');
-  await page.getByRole('link', { name: 'Start the first challenge' }).click();
+  await page.getByRole('link', { name: 'Start with a URL shortener' }).click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Design a URL shortener' }),
   ).toBeVisible();
