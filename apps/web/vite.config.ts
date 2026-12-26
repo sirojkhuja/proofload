@@ -32,7 +32,10 @@ function render(html: string, page: Page): string {
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${escape(page.title)}" />
     <meta property="og:description" content="${escape(page.description)}" />
-    <meta property="og:url" content="${url}" />`;
+    <meta property="og:url" content="${url}" />
+    <meta property="og:image" content="${site}${base}social.png" />
+    <meta property="og:image:alt" content="Proofload: learn system design by testing it" />
+    <meta name="twitter:card" content="summary_large_image" />`;
   return html.replace('<!--head-->', head);
 }
 

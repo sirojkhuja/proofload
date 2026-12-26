@@ -1,1 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0c5c4c"/><path d="M5 22h22" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M9 22v5M23 22v5" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M16 5v10m-4-4 4 4 4-4" fill="none" stroke="#ff8a5c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Proofload</title>
+  <rect width="64" height="64" rx="14" fill="#0c5c4c"/>
+  <path d="M17 51V13l25 12-25 12" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="42" cy="25" r="10.5" fill="#ff8a5c" stroke="#0c5c4c" stroke-width="3.5"/>
+</svg>
