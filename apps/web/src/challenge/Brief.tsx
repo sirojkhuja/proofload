@@ -1,4 +1,7 @@
+import { Fragment } from 'react';
 import { METRICS, formatMetric } from '@proofload/domain';
+import { Link } from '../app/App.tsx';
+import { lessons } from '../app/lessons.ts';
 import { useWorkspace } from './workspace.ts';
 
 export function Brief() {
@@ -7,6 +10,8 @@ export function Brief() {
   const predict = useWorkspace((w) => w.predict);
   const setStep = useWorkspace((w) => w.setStep);
   const titleOf = (id: string) => scenarios.find((s) => s.id === id)?.title ?? id;
+
+  const related = lessons.filter((l) => l.challenges.includes(challenge.id));
 
   return (
     <>
@@ -57,6 +62,19 @@ export function Brief() {
       <button type="button" className="primary" onClick={() => setStep('test')}>
         Test the starting design
       </button>
+
+      {related.length > 0 && (
+        <p>
+          New to this topic? Read{' '}
+          {related.map((l, i) => (
+            <Fragment key={l.id}>
+              {i > 0 && ' or '}
+              <Link to={`lessons/${l.id}/`}>{l.title}</Link>
+            </Fragment>
+          ))}
+          .
+        </p>
+      )}
 
       <details>
         <summary>Assumptions</summary>

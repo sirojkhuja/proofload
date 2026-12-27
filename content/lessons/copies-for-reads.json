@@ -1,0 +1,209 @@
+{
+  "schemaVersion": 1,
+  "id": "copies-for-reads",
+  "order": 2,
+  "title": "Reads are easy to copy",
+  "summary": "Most systems read far more often than they write. Caches and replicas use that, and each has its own weakness.",
+  "minutes": 5,
+  "sections": [
+    {
+      "heading": "Two kinds of copies",
+      "paragraphs": [
+        "A cache remembers answers in memory. It is very fast, but it can only answer what somebody asked before.",
+        "A read replica is a full copy of the database. It can answer everything, but it is as slow as the database and costs about as much."
+      ]
+    },
+    {
+      "heading": "What you must still ask",
+      "paragraphs": [
+        "A cache that answers 90% of the reads leaves 10% for the database. If the cache fails, the database suddenly receives ten times more. Can it survive that?",
+        "Every copy can be a little old. Decide for each kind of data how old is acceptable."
+      ]
+    }
+  ],
+  "experiment": {
+    "intro": "6,000 requests per second, and 98% of them are reads. The database can serve about 2,000. The second design adds a cache that answers 90% of the reads.",
+    "traffic": {
+      "rps": 6000,
+      "readPercent": 98,
+      "durationS": 20,
+      "clientTimeoutMs": 1000,
+      "spike": 1,
+      "failure": null
+    },
+    "scenario": "normal",
+    "before": {
+      "title": "No cache",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "No cache",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 6,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 130],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 0
+        }
+      ]
+    },
+    "after": {
+      "title": "With a cache",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "With a cache",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 6,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "cache",
+            "kind": "cache",
+            "label": "Cache",
+            "pos": [780, 39],
+            "params": {
+              "mode": "fixed",
+              "hitRatio": 0.9,
+              "instances": 2,
+              "concurrency": 8
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 221],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "cache"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 100
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 62.31
+        }
+      ]
+    },
+    "conclusion": "The cache makes a hopeless design work. In the playground, let the cache fail during the test and see what is left of it."
+  },
+  "question": {
+    "prompt": "A cache answers 95% of the reads. It fails. How much more work does the database get?",
+    "options": [
+      {
+        "id": "a",
+        "label": "5% more",
+        "correct": false,
+        "explanation": "The database did 5% of the reads. Now it has to do all of them."
+      },
+      {
+        "id": "b",
+        "label": "About twice as much",
+        "correct": false,
+        "explanation": "It is much more. Compare 5% with 100%."
+      },
+      {
+        "id": "c",
+        "label": "About 20 times as much",
+        "correct": true,
+        "explanation": "It goes from 5% of the reads to 100%. A very good cache can hide a database that is far too small."
+      }
+    ]
+  },
+  "challenges": ["url-shortener", "live-scores"]
+}

@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "id": "scaling-writes",
+  "order": 3,
+  "title": "Writes need another answer",
+  "summary": "A copy does not make writing faster, because every copy has to store every change. To write more, divide the data.",
+  "minutes": 5,
+  "sections": [
+    {
+      "heading": "Why replicas do not help",
+      "paragraphs": [
+        "All writes go to one primary, so that everybody agrees on the order of the changes. The replicas then repeat each change.",
+        "With more replicas, more work is done in total, but the primary still stores every write alone."
+      ]
+    },
+    {
+      "heading": "Divide the data",
+      "paragraphs": [
+        "Sharding splits the data over several databases. Each one is responsible for its own part, for example some of the users. Four shards can store almost four times as many writes.",
+        "The price is that some questions become hard. “Show all messages of this user” asks one shard. “Show the newest messages of everybody” asks all of them."
+      ]
+    }
+  ],
+  "experiment": {
+    "intro": "5,000 requests per second, and 80% of them are writes. One primary stores about 2,000 per second. Compare four replicas with four shards.",
+    "traffic": {
+      "rps": 5000,
+      "readPercent": 20,
+      "durationS": 20,
+      "clientTimeoutMs": 1000,
+      "spike": 1,
+      "failure": null
+    },
+    "scenario": "normal",
+    "before": {
+      "title": "Four replicas",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "Four replicas",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 8,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 130],
+            "params": {
+              "replicas": 4,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 0
+        }
+      ]
+    },
+    "after": {
+      "title": "Four shards",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "Four shards",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 8,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "sharded_db",
+            "label": "Sharded database",
+            "pos": [780, 130],
+            "params": {
+              "shards": 4,
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 100
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 79.12
+        }
+      ]
+    },
+    "conclusion": "Both designs have several databases. Only the second one divides the writes, so only the second one works."
+  },
+  "question": {
+    "prompt": "You split users over four shards. Which request becomes harder?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Show one user’s profile",
+        "correct": false,
+        "explanation": "One user lives on one shard, so this still asks a single database."
+      },
+      {
+        "id": "b",
+        "label": "Save a new message",
+        "correct": false,
+        "explanation": "The message goes to the shard of its user. This is what sharding makes easier."
+      },
+      {
+        "id": "c",
+        "label": "Count all messages sent today",
+        "correct": true,
+        "explanation": "The messages are on all shards, so you have to ask each of them and add up the answers."
+      }
+    ]
+  },
+  "challenges": ["chat-messages"]
+}

@@ -1,9 +1,11 @@
 import { Component, Suspense, lazy, useEffect, type MouseEvent, type ReactNode } from 'react';
 import { Home } from '../home/Home.tsx';
 import { catalogue } from './catalogue.ts';
+import { lessons } from './lessons.ts';
 import { REPO_URL, href, navigate, usePath } from './router.ts';
 
 const ChallengePage = lazy(() => import('../challenge/ChallengePage.tsx'));
+const LessonPage = lazy(() => import('../lessons/LessonPage.tsx'));
 const PlaygroundPage = lazy(() => import('../playground/PlaygroundPage.tsx'));
 
 export function Link({
@@ -48,11 +50,14 @@ export function App() {
   const path = usePath();
   const id = /^challenges\/([^/]+)$/.exec(path)?.[1];
   const challenge = catalogue.find((c) => c.id === id);
+  const lesson = lessons.find((l) => path === `lessons/${l.id}`);
   const title = challenge
     ? `${challenge.title} | Proofload`
-    : path === 'playground'
-      ? 'Playground | Proofload'
-      : 'Proofload: learn system design by testing it';
+    : lesson
+      ? `${lesson.title} | Proofload`
+      : path === 'playground'
+        ? 'Playground | Proofload'
+        : 'Proofload: learn system design by testing it';
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -82,6 +87,16 @@ export function App() {
             }
           >
             <ChallengePage key={challenge.id} id={challenge.id} />
+          </Suspense>
+        ) : lesson ? (
+          <Suspense
+            fallback={
+              <main id="main" className="page message">
+                Opening the lesson…
+              </main>
+            }
+          >
+            <LessonPage key={lesson.id} lesson={lesson} />
           </Suspense>
         ) : path === 'playground' ? (
           <Suspense

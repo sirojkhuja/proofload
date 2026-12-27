@@ -50,6 +50,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await check(page, 'review');
     await shot('review');
 
+    await page.goto('lessons/waiting-spreads/');
+    await page.getByRole('radio').first().check();
+    await expect(page.getByText('Not quite.')).toBeVisible();
+    await check(page, 'lesson');
+    await shot('lesson');
+
     await page.goto('playground/');
     await expect(page.locator('.react-flow__node')).toHaveCount(4);
     await check(page, 'playground designs');

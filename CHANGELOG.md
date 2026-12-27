@@ -4,6 +4,7 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- Five short lessons, each with an experiment that opens in the playground
 - Eight new challenges, ten in total: photo sharing, chat messages, a slow partner, order emails, a news feed, a database crash, a lunch rush and live scores
 - The diagram check shows advice from the simulator about settings that have no effect
 - Playground: draw any system from 16 components, choose the traffic, break parts of it and share it with a link

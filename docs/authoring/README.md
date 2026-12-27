@@ -74,6 +74,10 @@ scenarios/cache-down.json#/faults/0/targetKind: "cache" is not available in this
 flawed/cache-only.json#/expected: also failed: requirement success-peak in peak
 ```
 
+## Lessons
+
+A lesson is one file in `content/lessons`, with a before-and-after experiment. Write down the numbers that the simulator measured. `pnpm test` runs both designs again and compares.
+
 ## Playground examples
 
 The playground’s components and starting examples are in `content/playground/playground.json`. Unit tests check that every component can be simulated and that every example works under its normal traffic.

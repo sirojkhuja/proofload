@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "id": "capacity",
+  "order": 1,
+  "title": "How much can one component handle?",
+  "summary": "Two numbers tell you the limit of almost every component: how many requests fit at once, and how long each one stays.",
+  "minutes": 4,
+  "sections": [
+    {
+      "heading": "Places and time",
+      "paragraphs": [
+        "Think of a small restaurant with 20 seats. If each guest stays for one hour, it can serve 20 guests per hour. More guests at the door do not change that.",
+        "A database works the same way. If it handles 20 queries at once, and each takes 10 ms, then one place serves 100 queries per second. Together, 20 places serve 2,000."
+      ]
+    },
+    {
+      "heading": "The rule",
+      "paragraphs": [
+        "Capacity per second = places ÷ time in seconds. Here: 20 ÷ 0.01 = 2,000.",
+        "Below the limit, requests are quick. Close to it, they start to wait. Above it, the line only grows, and users give up."
+      ]
+    }
+  ],
+  "experiment": {
+    "intro": "2,500 reads per second arrive at a database that can serve about 2,000. In the second design, two replicas serve the reads instead, about 4,000 per second together.",
+    "traffic": {
+      "rps": 2500,
+      "readPercent": 100,
+      "durationS": 20,
+      "clientTimeoutMs": 1000,
+      "spike": 1,
+      "failure": null
+    },
+    "scenario": "normal",
+    "before": {
+      "title": "One database",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "One database",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 4,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 130],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 0.5
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 999.99
+        }
+      ]
+    },
+    "after": {
+      "title": "Two replicas",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "Two replicas",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 4,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 130],
+            "params": {
+              "replicas": 2,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 100
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 79.12
+        }
+      ]
+    },
+    "conclusion": "The database is only 25% too small, but almost every request fails. The line grows until users give up before it is their turn."
+  },
+  "question": {
+    "prompt": "A service handles 50 requests at once, and each takes 100 ms. How many can it serve per second?",
+    "options": [
+      {
+        "id": "a",
+        "label": "50",
+        "correct": false,
+        "explanation": "That would be true if each request took a whole second."
+      },
+      {
+        "id": "b",
+        "label": "500",
+        "correct": true,
+        "explanation": "50 ÷ 0.1 = 500. Each place serves 10 requests per second."
+      },
+      {
+        "id": "c",
+        "label": "5,000",
+        "correct": false,
+        "explanation": "That is ten times too many. One place serves 10 requests per second, not 100."
+      }
+    ]
+  },
+  "challenges": ["photo-sharing", "rate-limiter", "lunch-rush"]
+}

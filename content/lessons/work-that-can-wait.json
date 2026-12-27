@@ -1,0 +1,246 @@
+{
+  "schemaVersion": 1,
+  "id": "work-that-can-wait",
+  "order": 5,
+  "title": "Work that can wait",
+  "summary": "Users only have to wait for what they need right now. A queue holds the rest until somebody has time for it.",
+  "minutes": 5,
+  "sections": [
+    {
+      "heading": "Two kinds of work",
+      "paragraphs": [
+        "Somebody places an order. They need to know that it is saved. They do not need to wait until the email is sent, the image is resized or the report is updated.",
+        "Put that slow work in a queue as a job. The user gets an answer at once, and a worker does the job a moment later."
+      ]
+    },
+    {
+      "heading": "What a queue does not solve",
+      "paragraphs": [
+        "A queue makes a peak longer and flatter. It does not add capacity. If more jobs arrive all day than the workers can finish, the line grows for ever.",
+        "Decide what happens when a worker fails. If the job is tried again, it can also run twice, so make sure that this does no harm."
+      ]
+    }
+  ],
+  "experiment": {
+    "intro": "300 orders per second, and each needs a job that takes 300 ms. For a third of the test, three times as many orders arrive.",
+    "traffic": {
+      "rps": 300,
+      "readPercent": 0,
+      "durationS": 30,
+      "clientTimeoutMs": 1000,
+      "spike": 3,
+      "failure": null
+    },
+    "scenario": "peak",
+    "before": {
+      "title": "The user waits for the job",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "The user waits",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 4,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 39],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          },
+          {
+            "id": "worker",
+            "kind": "worker",
+            "label": "Worker",
+            "pos": [780, 221],
+            "params": {
+              "instances": 14,
+              "concurrency": 16,
+              "serviceMs": 300
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          },
+          {
+            "from": "api",
+            "to": "worker"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 16.1
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 896.79
+        }
+      ]
+    },
+    "after": {
+      "title": "A queue holds the jobs",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "A queue holds the jobs",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 4,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 39],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 10,
+              "writeMs": 10
+            }
+          },
+          {
+            "id": "queue",
+            "kind": "queue",
+            "label": "Jobs",
+            "pos": [780, 221],
+            "params": {
+              "delivery": "at_least_once",
+              "visibilityTimeoutMs": 5000,
+              "maxReceives": 5
+            }
+          },
+          {
+            "id": "worker",
+            "kind": "worker",
+            "label": "Worker",
+            "pos": [1040, 221],
+            "params": {
+              "instances": 14,
+              "concurrency": 16,
+              "serviceMs": 300
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          },
+          {
+            "from": "api",
+            "to": "queue"
+          },
+          {
+            "from": "queue",
+            "to": "worker"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 100
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 83.15
+        },
+        {
+          "metric": "job_finish_rate",
+          "value": 100
+        }
+      ]
+    },
+    "conclusion": "The workers are the same in both designs. The only difference is who waits for them."
+  },
+  "question": {
+    "prompt": "Jobs arrive at 100 per second all day, and your workers finish 80. You add a queue. What happens?",
+    "options": [
+      {
+        "id": "a",
+        "label": "The queue solves the problem",
+        "correct": false,
+        "explanation": "A queue moves work to a later moment. Here, there is no quiet moment to catch up."
+      },
+      {
+        "id": "b",
+        "label": "The line grows all day",
+        "correct": true,
+        "explanation": "Every second, 20 more jobs are left. You need more workers, or less work."
+      },
+      {
+        "id": "c",
+        "label": "Users have to wait longer for their answer",
+        "correct": false,
+        "explanation": "Users get their answer at once. It is the jobs that fall further and further behind."
+      }
+    ]
+  },
+  "challenges": ["order-emails", "news-feed"]
+}

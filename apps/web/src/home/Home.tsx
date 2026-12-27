@@ -1,5 +1,6 @@
 import { Link } from '../app/App.tsx';
 import { catalogue } from '../app/catalogue.ts';
+import { lessons } from '../app/lessons.ts';
 import { REPO_URL } from '../app/router.ts';
 import { LoadRig } from './LoadRig.tsx';
 
@@ -47,6 +48,21 @@ export function Home() {
           <a href={`${REPO_URL}/blob/main/docs/authoring/README.md`}>write a challenge</a> without
           changing any code.
         </p>
+      </section>
+
+      <section className="band">
+        <h2>Short lessons</h2>
+        <p>
+          One idea each, with an experiment you can change. Read them before or after a challenge.
+        </p>
+        <ol className="lesson-list">
+          {lessons.map((l) => (
+            <li key={l.id}>
+              <Link to={`lessons/${l.id}/`}>{l.title}</Link>
+              <span>{l.summary}</span>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="band playground-band">

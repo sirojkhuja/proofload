@@ -8,7 +8,8 @@ export interface Page {
   description: string;
 }
 
-const content = join(import.meta.dirname, '../../content/challenges');
+const root = join(import.meta.dirname, '../../content');
+const content = join(root, 'challenges');
 
 export const pages: Page[] = [
   {
@@ -29,6 +30,14 @@ export const pages: Page[] = [
       path: `challenges/${id}/`,
       title: `${c.title} | Proofload`,
       description: c.summary as string,
+    };
+  }),
+  ...readdirSync(join(root, 'lessons')).map((file) => {
+    const l = JSON.parse(readFileSync(join(root, 'lessons', file), 'utf8'));
+    return {
+      path: `lessons/${l.id}/`,
+      title: `${l.title} | Proofload`,
+      description: l.summary as string,
     };
   }),
 ];

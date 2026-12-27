@@ -16,7 +16,7 @@ If evidence does not make reviews better, we will change direction and offer the
 - [x] A second challenge: protect an API with a rate limiter
 - [x] Ten challenges, including a news feed
 - [x] A playground for your own designs
-- [ ] Five short lessons linked to the challenges
+- [x] Five short lessons linked to the challenges
 - [x] Compare any two attempts side by side
 - [ ] Prepare the interface for translation, then Uzbek and Russian
 - [ ] A challenge or fix from an outside contributor

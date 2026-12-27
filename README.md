@@ -40,6 +40,10 @@ A simulator measures the results, and fixed rules decide whether your design pas
 | [Show live scores to every fan](https://sirojkhuja.github.io/proofload/challenges/live-scores/)                     | Everyone asks when a cached page expires   |
 | [Build a news feed](https://sirojkhuja.github.io/proofload/challenges/news-feed/)                                   | The slow work happens at the wrong moment  |
 
+## Lessons
+
+Five [short lessons](https://sirojkhuja.github.io/proofload/lessons/capacity/) explain one idea each: capacity, copies for reads, writes, waiting and queues. Their numbers come from the simulator, and tests measure them again on every change.
+
 ## Playground
 
 In the [playground](https://sirojkhuja.github.io/proofload/playground/), you can draw any system from 16 components, choose the traffic, and break parts of it. Copy a link to share your design: the link contains the whole design, so nothing is stored on a server.

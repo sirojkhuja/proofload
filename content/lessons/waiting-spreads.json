@@ -1,0 +1,239 @@
+{
+  "schemaVersion": 1,
+  "id": "waiting-spreads",
+  "order": 4,
+  "title": "Waiting spreads",
+  "summary": "A slow component can do more damage than a broken one. Everyone who calls it stands still, and so does everyone behind them.",
+  "minutes": 5,
+  "sections": [
+    {
+      "heading": "Slow is worse than broken",
+      "paragraphs": [
+        "When a component is broken, calls fail at once. When it is slow, every caller keeps a place while it waits. Soon all places are taken by requests that wait.",
+        "Then requests that do not even need the slow component fail too. One small service can stop a whole system this way."
+      ]
+    },
+    {
+      "heading": "Three simple tools",
+      "paragraphs": [
+        "A time limit ends the waiting. Choose it a little above the normal time of the component.",
+        "A fallback gives a simpler answer when a part is missing. Use it only for parts that people can do without.",
+        "A retry can hide a short problem. But each retry is extra work for a component that may already have too much."
+      ]
+    }
+  ],
+  "experiment": {
+    "intro": "Every page also asks for suggestions. In the middle of the test, the suggestions become 20 times slower. The second design waits at most 200 ms, and then shows the page without them.",
+    "traffic": {
+      "rps": 1000,
+      "readPercent": 90,
+      "durationS": 21,
+      "clientTimeoutMs": 1000,
+      "spike": 1,
+      "failure": {
+        "componentId": "extra",
+        "type": "slow"
+      }
+    },
+    "scenario": "failure",
+    "before": {
+      "title": "Waits as long as it takes",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "No time limit",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 8,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 39],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 3,
+              "writeMs": 10
+            }
+          },
+          {
+            "id": "extra",
+            "kind": "custom",
+            "label": "Suggestions",
+            "pos": [780, 221],
+            "params": {
+              "instances": 3,
+              "concurrency": 32,
+              "serviceMs": 40
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          },
+          {
+            "from": "api",
+            "to": "extra",
+            "on": "read"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 47.02
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 757.23
+        }
+      ]
+    },
+    "after": {
+      "title": "Time limit and fallback",
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "Time limit and fallback",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 130]
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 130]
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [520, 130],
+            "params": {
+              "instances": 8,
+              "concurrency": 32,
+              "serviceMs": 5
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [780, 39],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 3,
+              "writeMs": 10
+            }
+          },
+          {
+            "id": "extra",
+            "kind": "custom",
+            "label": "Suggestions",
+            "pos": [780, 221],
+            "params": {
+              "instances": 3,
+              "concurrency": 32,
+              "serviceMs": 40
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          },
+          {
+            "from": "api",
+            "to": "extra",
+            "on": "read",
+            "timeoutMs": 200,
+            "fallback": "on"
+          }
+        ]
+      },
+      "measured": [
+        {
+          "metric": "success_rate",
+          "value": 100
+        },
+        {
+          "metric": "full_answer_rate",
+          "value": 53.47
+        },
+        {
+          "metric": "p95_latency_ms",
+          "value": 253.44
+        }
+      ]
+    },
+    "conclusion": "With a time limit, the slow part stays slow, but it no longer stops the rest. Some pages miss their suggestions, and nobody sees an error."
+  },
+  "question": {
+    "prompt": "The payment service of a shop is slow. Is it a good idea to continue without it when it is late?",
+    "options": [
+      {
+        "id": "a",
+        "label": "Yes, the shop stays open",
+        "correct": false,
+        "explanation": "The shop would accept orders that nobody has paid for."
+      },
+      {
+        "id": "b",
+        "label": "No, payment is not optional",
+        "correct": true,
+        "explanation": "A time limit is still useful, but the customer must see that the payment did not finish."
+      },
+      {
+        "id": "c",
+        "label": "Yes, if you also try again three times",
+        "correct": false,
+        "explanation": "Retries do not make payment optional, and trying a payment again can charge the customer twice."
+      }
+    ]
+  },
+  "challenges": ["slow-partner", "database-crash"]
+}
