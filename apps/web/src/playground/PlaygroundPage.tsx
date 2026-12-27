@@ -122,10 +122,11 @@ export default function PlaygroundPage() {
 function PlaygroundLab({ badLink, open }: { badLink: boolean; open: (draft: Draft) => void }) {
   const step = useWorkspace((w) => w.step);
   const title = useWorkspace((w) => w.document.title);
+  const selected = useWorkspace((w) => w.selection?.id);
   const panel = useRef<HTMLElement>(null);
   useEffect(() => {
     panel.current?.scrollTo(0, 0);
-  }, [step]);
+  }, [step, selected]);
   return (
     <main id="main" className="lab">
       <div className="lab-bar">

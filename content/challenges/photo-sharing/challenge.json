@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 1,
+  "id": "photo-sharing",
+  "version": "1.0.0",
+  "title": "Deliver photos to millions of visitors",
+  "summary": "Photos live in the database, and the site is already failing. Find a better home for large files, then survive a photo that goes viral.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 25,
+  "topics": ["File storage", "CDN", "Read scaling"],
+  "learningObjectives": [
+    "See why large files do not belong in a database.",
+    "Explain how a CDN takes load away from your own system.",
+    "Decide which requests still have to reach your service."
+  ],
+  "brief": [
+    "A photo sharing site keeps every photo in its database. That was easy to build, but reading a photo keeps a database connection busy for a long time.",
+    "Now the site is popular. Tomorrow, one photo will be on the news, and five times as many people will open it."
+  ],
+  "requirements": {
+    "functional": [
+      "Visitors can open photos.",
+      "Members can upload photos.",
+      "An uploaded photo is stored for good."
+    ],
+    "nonFunctional": [
+      {
+        "id": "photos-load",
+        "label": "Photos open and uploads work",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["normal", "viral"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Users get a quick answer",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 150,
+        "scenarios": ["normal", "viral"]
+      }
+    ],
+    "budgetPoints": 14
+  },
+  "traffic": {
+    "averageReadRps": 3880,
+    "averageWriteRps": 120,
+    "description": "4,000 requests per second on a normal day, and 20,000 when a photo goes viral. Almost all of them open a photo."
+  },
+  "assumptions": [
+    "One service instance handles 32 requests at a time. It holds its place while the photo is being read.",
+    "The database handles 20 photos at a time. A read takes 40 ms and a write takes 80 ms.",
+    "File storage handles 2,000 photos at a time. It is not faster for one photo, but it can serve far more at once.",
+    "The CDN has a copy of the photo for 90% of the requests. The rest continue to your system.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "The size of the photos and the speed of the network",
+    "Making smaller versions of a photo",
+    "Private photos and login",
+    "Removing a photo from the CDN"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 1,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "cdn",
+      "label": "CDN",
+      "description": "Keeps copies of photos close to the visitors. A copy never reaches your system.",
+      "maxCount": 1,
+      "given": {
+        "hitRatio": 0.9
+      },
+      "cost": {
+        "base": 3
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Holds a slot while it waits for a photo.",
+      "maxCount": 2,
+      "given": {
+        "concurrency": 32,
+        "serviceMs": 3
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 32 requests at once.",
+          "min": 1,
+          "max": 20,
+          "initial": 2
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "description": "Stores data in tables. Replicas are copies that only serve reads.",
+      "maxCount": 1,
+      "given": {
+        "connections": 20,
+        "readMs": 40,
+        "writeMs": 80
+      },
+      "editable": [
+        {
+          "param": "replicas",
+          "label": "Read replicas",
+          "help": "Extra copies that serve reads. All writes go to the primary.",
+          "min": 0,
+          "max": 4
+        }
+      ],
+      "cost": {
+        "base": 4,
+        "per": {
+          "replicas": 3
+        }
+      }
+    },
+    {
+      "kind": "object_storage",
+      "label": "File storage",
+      "description": "Stores large files. Handles many requests at the same time.",
+      "maxCount": 1,
+      "given": {
+        "getMs": 40,
+        "putMs": 80,
+        "concurrency": 2000
+      },
+      "cost": {
+        "base": 2
+      }
+    }
+  ],
+  "prediction": {
+    "prompt": "You put a CDN in front, but keep the photos in the database. On a normal day, what happens?",
+    "options": [
+      {
+        "id": "works",
+        "label": "Everything works, because the CDN answers 90% of requests"
+      },
+      {
+        "id": "slow",
+        "label": "It works, but slowly"
+      },
+      {
+        "id": "fail",
+        "label": "Some requests still fail"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "bottleneck",
+      "prompt": "What was the bottleneck at the start, and why? Use a number from your test.",
+      "help": "Think about how long one photo keeps a database connection busy.",
+      "rubricItemIds": ["right-store"]
+    },
+    {
+      "id": "cdn-role",
+      "prompt": "What does the CDN change, and which requests still reach your system?",
+      "rubricItemIds": ["less-origin-load"]
+    },
+    {
+      "id": "tradeoff",
+      "prompt": "What did you give up? Think about a member who deletes or replaces a photo.",
+      "rubricItemIds": ["tradeoffs"]
+    }
+  ],
+  "scenarios": ["normal", "viral"],
+  "solutions": ["cdn-and-storage", "cdn-reads-storage"],
+  "flawed": ["photos-in-database", "cdn-with-database", "storage-without-cdn", "many-servers"],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My photo site",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Visitors",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Photo service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Database",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 40,
+          "writeMs": 80
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

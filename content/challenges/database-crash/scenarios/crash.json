@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "crash",
+  "version": "1.0.0",
+  "title": "Database crash",
+  "question": "Can guests search and book while the primary is down?",
+  "run": {
+    "seed": 1,
+    "durationS": 40,
+    "warmupS": 4,
+    "rps": 2000,
+    "readRatio": 0.9,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [
+    {
+      "type": "down",
+      "targetKind": "database",
+      "instance": 0,
+      "atS": 10,
+      "forS": 20
+    }
+  ],
+  "overrides": [],
+  "limitations": [
+    "The replicas are never far behind here, so this test cannot show changes that get lost in a real crash."
+  ]
+}

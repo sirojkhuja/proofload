@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "right-store",
+      "title": "Puts files in the right place",
+      "strongAnswer": "Explains that each photo occupies one of only 20 database connections for a long time, so the database is full at a few hundred photos per second. Moves the photos to storage that can serve many at once.",
+      "watchFor": "Saying only that the database is slow. File storage takes just as long for one photo; it can simply serve many more at the same time.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "less-origin-load",
+      "title": "Knows what the CDN takes away",
+      "strongAnswer": "Explains that the CDN answers most requests itself, and calculates or measures what is left for the service and the storage. Knows that uploads always pass through.",
+      "watchFor": "Believing that a CDN makes the rest of the design unimportant.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "tradeoffs",
+      "title": "Weighs the costs",
+      "strongAnswer": "Names a real cost, such as old copies that stay visible after a photo is deleted or replaced, and compares another valid design.",
+      "watchFor": "Listing benefits only.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

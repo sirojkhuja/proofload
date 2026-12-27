@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "id": "lunch-rush",
+  "version": "1.0.0",
+  "title": "Be ready for the lunch rush",
+  "summary": "A food delivery app is quiet for most of the day. At noon, traffic grows to six times normal in less than a minute.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 20,
+  "topics": ["Autoscaling", "Capacity", "Cost"],
+  "learningObjectives": [
+    "Compare paying for the peak all day with growing when it is needed.",
+    "Explain why new servers always arrive a little late.",
+    "Choose a target that leaves time to react."
+  ],
+  "brief": [
+    "A food delivery app has little to do in the morning. Just before noon, everybody gets hungry at the same time.",
+    "You could keep enough servers running for the peak all day, but the budget does not allow that. You need servers that appear in time."
+  ],
+  "requirements": {
+    "functional": [
+      "People can look at menus and order food.",
+      "The app works during the lunch rush.",
+      "Outside the rush, only a few servers run."
+    ],
+    "nonFunctional": [
+      {
+        "id": "orders-work",
+        "label": "People can order",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["morning", "lunch"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Users get a quick answer",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 150,
+        "scenarios": ["morning", "lunch"]
+      }
+    ],
+    "budgetPoints": 16
+  },
+  "traffic": {
+    "averageReadRps": 540,
+    "averageWriteRps": 60,
+    "description": "600 requests per second in the morning. In 40 seconds, this grows to 3,600."
+  },
+  "assumptions": [
+    "One service instance handles 8 requests at a time and spends 20 ms of its own time on each. Only 100 requests can wait at each instance.",
+    "Autoscaling checks every 5 seconds how busy the instances are. A new instance needs 5 seconds to start, and is slow for its first 2 seconds.",
+    "Autoscaling can run up to 30 instances.",
+    "You pay points for the instances that always run, not for the extra ones that autoscaling adds.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "The price of the extra servers",
+    "The growth of the database",
+    "Predicting the rush from earlier days"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 1,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Can add and remove its own instances.",
+      "maxCount": 1,
+      "given": {
+        "concurrency": 8,
+        "serviceMs": 20,
+        "queueLimit": 100,
+        "maxInstances": 30,
+        "scaleEveryS": 5,
+        "bootS": 5,
+        "warmS": 2,
+        "coldFactor": 2,
+        "scaleDownS": 30
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies that always run. With autoscaling, this is the smallest number.",
+          "min": 1,
+          "max": 20,
+          "initial": 3
+        },
+        {
+          "param": "targetUtil",
+          "label": "Target load (%)",
+          "help": "Autoscaling adds instances when they are busier than this.",
+          "min": 20,
+          "max": 95,
+          "initial": 60,
+          "percent": true,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "param": "autoscale",
+          "label": "Autoscaling",
+          "help": "Adds instances when they are busy, and removes them when they are not.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Off"
+            },
+            {
+              "value": "on",
+              "label": "On"
+            }
+          ],
+          "initial": "off"
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "description": "Stores the restaurants and orders. It is large enough for lunch.",
+      "maxCount": 1,
+      "given": {
+        "replicas": 1,
+        "connections": 20,
+        "readMs": 3,
+        "writeMs": 10
+      },
+      "cost": {
+        "base": 7
+      }
+    }
+  ],
+  "prediction": {
+    "prompt": "You switch on autoscaling and let it add servers only when they are 90% busy. What happens at noon?",
+    "options": [
+      {
+        "id": "cheap",
+        "label": "It works, and few servers are wasted"
+      },
+      {
+        "id": "late",
+        "label": "New servers arrive too late, and orders fail"
+      },
+      {
+        "id": "never",
+        "label": "Autoscaling never adds a server"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "why-late",
+      "prompt": "What happens between the moment traffic grows and the moment a new server helps? Use a number from the assumptions or your test.",
+      "rubricItemIds": ["reaction-time"]
+    },
+    {
+      "id": "target",
+      "prompt": "How did you choose the target load and the number of servers that always run?",
+      "rubricItemIds": ["headroom"]
+    },
+    {
+      "id": "tradeoff",
+      "prompt": "What does a lower target load cost? When would you keep more servers running instead?",
+      "rubricItemIds": ["tradeoffs"]
+    }
+  ],
+  "scenarios": ["morning", "lunch"],
+  "solutions": ["start-early", "higher-floor"],
+  "flawed": ["morning-size", "too-late", "a-few-more", "peak-all-day"],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My delivery app",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Hungry people",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 3,
+          "autoscale": "off",
+          "targetUtil": 0.6,
+          "concurrency": 8,
+          "serviceMs": 20,
+          "queueLimit": 100,
+          "maxInstances": 30,
+          "scaleEveryS": 5,
+          "bootS": 5,
+          "warmS": 2,
+          "coldFactor": 2,
+          "scaleDownS": 30
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Restaurants",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 1,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

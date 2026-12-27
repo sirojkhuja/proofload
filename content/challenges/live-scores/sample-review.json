@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "design": "random-expiry",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "same-question": "Many pages expire at the same time, and then the database gets too many queries.",
+    "your-fix": "I let the pages expire at random moments, so the queries are spread out.",
+    "tradeoff": "More copies of the database would cost more."
+  },
+  "review": {
+    "summary": "You looked in the right place: the moment when pages expire. Spreading the expiry helps with many different pages, but here the rush comes from one page that many fans open.",
+    "strengths": [
+      {
+        "title": "You found the right moment",
+        "explanation": "You linked the overload to pages that expire, not to the size of the cache.",
+        "evidenceRefs": ["answer:same-question"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "One popular page still causes a rush",
+        "category": "capacity",
+        "severity": "high",
+        "explanation": "When the page of a big match expires, every fan who opens it misses the cache until the new page is ready. Random expiry changes when this happens, but not how many fans ask.",
+        "evidenceRefs": ["req:scores-work:big-match", "answer:your-fix"],
+        "affectedComponentIds": ["cache", "db"],
+        "suggestedImprovement": "Let one request fetch the expired page, while the others wait for its result.",
+        "tradeoff": "The cache then has to read the database itself, so every read depends on it.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "stampede",
+        "status": "partially_addressed",
+        "explanation": "You saw that expiry causes the overload. Look at how often the same page is calculated.",
+        "evidenceRefs": ["answer:same-question"]
+      },
+      {
+        "rubricItemId": "one-does-the-work",
+        "status": "not_addressed",
+        "explanation": "Many requests still do the same work in your design.",
+        "evidenceRefs": ["answer:your-fix", "req:scores-work:normal"]
+      },
+      {
+        "rubricItemId": "tradeoffs",
+        "status": "partially_addressed",
+        "explanation": "You compared the cost. Also compare what happens when the cache fails.",
+        "evidenceRefs": ["answer:tradeoff"]
+      }
+    ],
+    "nextExperiment": "Let the cache read the database, and let one request ask for everyone. Compare how busy the database is.",
+    "nextQuestion": "The one request that fetches the page fails. What should happen to the fans who wait for it?"
+  }
+}

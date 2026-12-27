@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "id": "time-limit",
+  "title": "A time limit and a simpler page",
+  "role": "reference",
+  "summary": "The shop waits at most 200 ms for suggestions. If they are late, it shows the page without them.",
+  "explanation": [
+    "A slow partner can now keep each place for 200 ms at most, instead of a second or longer.",
+    "Eight instances have enough places for the requests that wait until the limit."
+  ],
+  "preferWhen": ["Leaving out the slow part is acceptable.", "You want the fewest components."],
+  "tradeoffs": [
+    "While the partner is slow, every page still waits for 200 ms.",
+    "A few good suggestions are lost on a normal day."
+  ],
+  "notModelled": ["Showing older suggestions instead of none."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "A time limit and a simpler page",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Shop service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 8,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Products",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "rec",
+        "kind": "custom",
+        "label": "Suggestions",
+        "pos": [810, 260],
+        "params": {
+          "instances": 3,
+          "concurrency": 32,
+          "serviceMs": 40
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "rec",
+        "on": "read",
+        "timeoutMs": 200,
+        "fallback": "on"
+      }
+    ]
+  }
+}

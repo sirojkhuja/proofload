@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "separate-work",
+      "title": "Separates the work",
+      "strongAnswer": "Explains that customers waited for the email although they only needed to know that the order was saved. Moves the email behind a queue.",
+      "watchFor": "Adding servers so that more customers can wait at the same time.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "delivery-choice",
+      "title": "Chooses what happens after a failure",
+      "strongAnswer": "Chooses to try again, and knows that a job can then run twice. Suggests a way to live with that, such as remembering which emails were sent.",
+      "watchFor": "Believing that a queue never loses or repeats a job by itself.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "worker-size",
+      "title": "Sizes the workers",
+      "strongAnswer": "Links the number of workers to the number of orders and to the accepted delay, instead of to the highest peak only.",
+      "watchFor": "Choosing enough workers for the average only, so that jobs pile up in a sale.",
+      "evidence": ["simulation", "structure", "answer"]
+    }
+  ]
+}

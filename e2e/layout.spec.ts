@@ -51,11 +51,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await shot('review');
 
     await page.goto('playground/');
-    await expect(page.locator('.react-flow__node')).toHaveCount(3);
+    await expect(page.locator('.react-flow__node')).toHaveCount(4);
     await check(page, 'playground designs');
     await shot('playground-designs');
     await page.getByRole('button', { name: /^A partner service that breaks/ }).click();
-    await expect(page.locator('.react-flow__node')).toHaveCount(5);
+    await expect(page.locator('.react-flow__node')).toHaveCount(6);
     await check(page, 'playground build');
     await shot('playground-build');
     await page.locator('.react-flow__node').filter({ hasText: 'Shop service' }).click();

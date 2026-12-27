@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "normal",
+  "version": "1.0.0",
+  "title": "Normal day",
+  "question": "Do messages arrive on a normal day?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 4000,
+    "readRatio": 0.5,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

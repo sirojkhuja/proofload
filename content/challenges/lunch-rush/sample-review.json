@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "design": "too-late",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "why-late": "Autoscaling notices that the servers are busy and adds new ones.",
+    "target": "I chose 90%, so that no money is wasted on idle servers.",
+    "tradeoff": "A lower target costs more, because servers are less busy."
+  },
+  "review": {
+    "summary": "Autoscaling is the right tool here, and you understand what it costs. Your target leaves almost no time to react, so the new servers come too late.",
+    "strengths": [
+      {
+        "title": "You chose to grow with the traffic",
+        "explanation": "Only a few servers run in the morning, and the design stays within the budget.",
+        "evidenceRefs": ["rule:complexity-budget", "req:orders-work:morning"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "New servers arrive too late",
+        "category": "capacity",
+        "severity": "high",
+        "explanation": "With your target, autoscaling waits until the servers are almost full. The traffic keeps growing while new ones start, so orders fail during the rush.",
+        "evidenceRefs": ["req:orders-work:lunch", "answer:target"],
+        "affectedComponentIds": ["api"],
+        "suggestedImprovement": "Choose a target that leaves enough room for the growth until a new server is ready.",
+        "tradeoff": "More servers are then partly idle, so you pay for the time to react.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "reaction-time",
+        "status": "partially_addressed",
+        "explanation": "You described that servers are added. Also add up how long that takes.",
+        "evidenceRefs": ["answer:why-late"]
+      },
+      {
+        "rubricItemId": "headroom",
+        "status": "not_addressed",
+        "explanation": "The target follows from the cost only, not from the speed of the growth.",
+        "evidenceRefs": ["answer:target", "req:orders-work:lunch"]
+      },
+      {
+        "rubricItemId": "tradeoffs",
+        "status": "addressed",
+        "explanation": "You explained what a lower target costs.",
+        "evidenceRefs": ["answer:tradeoff"]
+      }
+    ],
+    "nextExperiment": "Lower the target load step by step. Find the highest value that still passes the lunch test.",
+    "nextQuestion": "You know that lunch starts at noon every day. How could you use that?"
+  }
+}

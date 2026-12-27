@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "Look at the database",
+      "text": "Run the starting design. The database is 100% busy. One read takes 40 ms and only 20 fit at the same time. How many photos per second is that?"
+    },
+    {
+      "title": "More places at the same time",
+      "text": "Which component can work on 2,000 photos at once instead of 20?"
+    },
+    {
+      "title": "The viral photo",
+      "text": "With file storage, the normal day works. When the photo goes viral, the service is full, because it waits for every photo. How can most requests stop before they reach it?"
+    },
+    {
+      "title": "One possible order",
+      "text": "Visitors, CDN, load balancer, service, file storage. Then you need fewer service instances than you may think."
+    }
+  ]
+}

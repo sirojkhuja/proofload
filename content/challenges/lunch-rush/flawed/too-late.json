@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "too-late",
+  "title": "Autoscaling that starts too late",
+  "reason": "New servers start only when the others are 90% busy. The traffic keeps growing while they start.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "orders-work",
+        "scenarioId": "lunch"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "lunch"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Autoscaling that starts too late",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Hungry people",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "autoscale": "on",
+          "targetUtil": 0.9,
+          "concurrency": 8,
+          "serviceMs": 20,
+          "queueLimit": 100,
+          "maxInstances": 30,
+          "scaleEveryS": 5,
+          "bootS": 5,
+          "warmS": 2,
+          "coldFactor": 2,
+          "scaleDownS": 30
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Restaurants",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 1,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

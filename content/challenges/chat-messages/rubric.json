@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "write-limit",
+      "title": "Finds the limit for writes",
+      "strongAnswer": "Explains that every write goes to the one primary, so its speed limits the whole system. Replicas only take over reads, and they must store every write too.",
+      "watchFor": "Believing that more copies always mean more capacity.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "shard-size",
+      "title": "Sizes the shards",
+      "strongAnswer": "Calculates what one shard can store, compares it with the peak and leaves room for growth.",
+      "watchFor": "Choosing a number without linking it to the traffic.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "tradeoffs",
+      "title": "Weighs the costs",
+      "strongAnswer": "Names a real cost, such as requests that need several shards, moving data when shards are added, or one very busy chat that stays on one shard.",
+      "watchFor": "Presenting sharding as free.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

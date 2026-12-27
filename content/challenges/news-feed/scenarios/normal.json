@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "normal",
+  "version": "1.0.0",
+  "title": "Normal day",
+  "question": "Do feeds open quickly?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 3000,
+    "readRatio": 0.95,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

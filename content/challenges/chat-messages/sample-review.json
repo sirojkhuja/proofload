@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "design": "read-replicas",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "why-not-replicas": "I added four replicas, and the normal day works now. On New Year’s Eve it fails, so I probably need more replicas.",
+    "shard-count": "I did not use shards.",
+    "tradeoff": "Replicas can be a little behind the primary."
+  },
+  "review": {
+    "summary": "The replicas took the reads away from the primary, and that fixed the normal day. The peak fails for another reason: every new message still goes to one place.",
+    "strengths": [
+      {
+        "title": "You fixed the normal day",
+        "explanation": "The replicas serve the reads, and the normal day meets its target.",
+        "evidenceRefs": ["req:messages-work:normal"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "All new messages go to one primary",
+        "category": "capacity",
+        "severity": "critical",
+        "explanation": "Replicas only serve reads. On New Year’s Eve, the primary receives more messages than it can store, and more replicas will not change that.",
+        "evidenceRefs": ["req:messages-work:new-year", "answer:why-not-replicas"],
+        "affectedComponentIds": ["db"],
+        "suggestedImprovement": "Divide the data, so that several databases share the writes.",
+        "tradeoff": "A request that needs many chats then has to ask several databases.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "write-limit",
+        "status": "partially_addressed",
+        "explanation": "You saw that the peak still fails. The next step is to ask which copy stores the new messages.",
+        "evidenceRefs": ["answer:why-not-replicas", "req:messages-work:new-year"]
+      },
+      {
+        "rubricItemId": "shard-size",
+        "status": "not_addressed",
+        "explanation": "Your design does not divide the writes yet.",
+        "evidenceRefs": ["answer:shard-count"]
+      },
+      {
+        "rubricItemId": "tradeoffs",
+        "status": "partially_addressed",
+        "explanation": "You named a real cost of replicas. Compare them with a design that divides the data.",
+        "evidenceRefs": ["answer:tradeoff"]
+      }
+    ],
+    "nextExperiment": "Calculate how many messages one database can store per second. Then try a sharded database with that number in mind.",
+    "nextQuestion": "One chat has a million members. What would happen to the shard that stores it?"
+  }
+}

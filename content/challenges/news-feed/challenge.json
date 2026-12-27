@@ -1,0 +1,339 @@
+{
+  "schemaVersion": 1,
+  "id": "news-feed",
+  "version": "1.0.0",
+  "title": "Build a news feed",
+  "summary": "Every feed combines the posts of everyone you follow. Decide when to do that work: when somebody reads, or when somebody writes.",
+  "difficulty": "advanced",
+  "estimatedMinutes": 40,
+  "topics": ["Fan-out", "Queues", "Caching"],
+  "learningObjectives": [
+    "Compare preparing data when it is written with preparing it when it is read.",
+    "Keep slow work away from the person who is posting.",
+    "Explain what “a little late” means for each design."
+  ],
+  "brief": [
+    "A social app shows each person the newest posts of everyone they follow. To build one feed, the app has to collect posts from many people, and that takes a while.",
+    "People open their feed 19 times for every post they write. In the evening, traffic is almost three times higher."
+  ],
+  "requirements": {
+    "functional": [
+      "People can write posts.",
+      "People can open their feed.",
+      "A new post appears in the feeds of the followers."
+    ],
+    "nonFunctional": [
+      {
+        "id": "feeds-work",
+        "label": "Feeds open and posts are saved",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["normal", "evening", "slow-writer"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Users get a quick answer",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 120,
+        "scenarios": ["normal", "evening", "slow-writer"]
+      },
+      {
+        "id": "posting-is-quick",
+        "label": "Nobody waits long, also when posting",
+        "metric": "p99_latency_ms",
+        "operator": "lte",
+        "value": 250,
+        "scenarios": ["normal", "evening", "slow-writer"]
+      },
+      {
+        "id": "posts-arrive",
+        "label": "Posts reach the ready feeds",
+        "metric": "job_finish_rate",
+        "operator": "gte",
+        "value": 99,
+        "scenarios": ["normal", "evening", "slow-writer"]
+      },
+      {
+        "id": "posts-arrive-soon",
+        "label": "Posts reach the ready feeds soon",
+        "metric": "job_delay_p95_ms",
+        "operator": "lte",
+        "value": 3000,
+        "scenarios": ["normal", "evening", "slow-writer"]
+      }
+    ],
+    "budgetPoints": 36
+  },
+  "traffic": {
+    "averageReadRps": 2850,
+    "averageWriteRps": 150,
+    "description": "3,000 requests per second on a normal day and 8,000 in the evening. 95% of them open a feed."
+  },
+  "assumptions": [
+    "Building a feed from the posts takes 30 ms. A database copy can do 20 of these at the same time.",
+    "The ready feeds are a second store with one prepared list per person. Reading a list takes 2 ms.",
+    "For each new post, a feed writer spends 200 ms on adding it to the lists of the followers.",
+    "The feed cache remembers feeds that were opened a moment ago. When it is warm, it answers 90% of the reads.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "The order of posts and recommendations",
+    "Photos and videos",
+    "Removing a post from every feed",
+    "People with millions of followers, which need a mix of both designs"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 1,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Holds a slot while it waits for other components.",
+      "maxCount": 2,
+      "given": {
+        "concurrency": 32,
+        "serviceMs": 5
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 32 requests at once.",
+          "min": 1,
+          "max": 20,
+          "initial": 4
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Posts",
+      "description": "Stores every post. Can build a feed, but that is slow.",
+      "maxCount": 1,
+      "given": {
+        "connections": 20,
+        "readMs": 30,
+        "writeMs": 10
+      },
+      "editable": [
+        {
+          "param": "replicas",
+          "label": "Read replicas",
+          "help": "Extra copies that serve reads. All writes go to the primary.",
+          "min": 0,
+          "max": 5
+        }
+      ],
+      "cost": {
+        "base": 4,
+        "per": {
+          "replicas": 3
+        }
+      }
+    },
+    {
+      "kind": "sharded_db",
+      "label": "Ready feeds",
+      "description": "Stores a prepared list for each person. Something has to fill it.",
+      "maxCount": 1,
+      "given": {
+        "shards": 2,
+        "replicas": 0,
+        "connections": 20,
+        "readMs": 2,
+        "writeMs": 5
+      },
+      "cost": {
+        "base": 6
+      }
+    },
+    {
+      "kind": "cache",
+      "label": "Feed cache",
+      "description": "Remembers feeds that were opened a moment ago.",
+      "maxCount": 1,
+      "given": {
+        "hitRatio": 0.9,
+        "concurrency": 8
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies that share the feeds.",
+          "min": 1,
+          "max": 4,
+          "initial": 2
+        }
+      ],
+      "cost": {
+        "base": 2,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "queue",
+      "label": "Queue",
+      "description": "Holds jobs until a worker is free. The service does not wait for them.",
+      "maxCount": 1,
+      "given": {
+        "maxDepth": 100000,
+        "delivery": "at_least_once",
+        "visibilityTimeoutMs": 10000,
+        "maxReceives": 5
+      },
+      "cost": {
+        "base": 2
+      }
+    },
+    {
+      "kind": "worker",
+      "label": "Feed writer",
+      "description": "Adds a new post to the lists of the followers.",
+      "maxCount": 1,
+      "given": {
+        "concurrency": 8,
+        "serviceMs": 200
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 8 posts at once.",
+          "min": 1,
+          "max": 20,
+          "initial": 4
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    }
+  ],
+  "prediction": {
+    "prompt": "The starting design builds each feed when somebody opens it. What limits it?",
+    "options": [
+      {
+        "id": "service",
+        "label": "The service needs more instances"
+      },
+      {
+        "id": "database",
+        "label": "The database, because building a feed is slow"
+      },
+      {
+        "id": "network",
+        "label": "The time that requests travel"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "when-to-work",
+      "prompt": "When does your design do the work of combining posts, and why did you choose that moment?",
+      "help": "Compare how often people read with how often they write.",
+      "rubricItemIds": ["read-or-write"]
+    },
+    {
+      "id": "who-waits",
+      "prompt": "Who waits in your design when the slow part gets even slower? Use a number from your test.",
+      "rubricItemIds": ["separate-slow-work"]
+    },
+    {
+      "id": "famous-person",
+      "prompt": "Someone with ten million followers writes a post. What happens in your design?",
+      "rubricItemIds": ["limits"]
+    }
+  ],
+  "scenarios": ["normal", "evening", "slow-writer"],
+  "solutions": ["prepare-on-write", "build-and-remember"],
+  "flawed": ["build-every-time", "poster-waits", "too-few-writers", "empty-feeds"],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My news feed",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "People",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Feed service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "posts",
+        "kind": "database",
+        "label": "Posts",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 30,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "posts"
+      }
+    ]
+  }
+}

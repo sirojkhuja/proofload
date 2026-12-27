@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "design": "poster-waits",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "when-to-work": "People read far more often than they write, so I prepare the feeds when somebody posts.",
+    "who-waits": "Reading is always quick, because the feeds are ready.",
+    "famous-person": "The feed writer has to change ten million lists, so that takes very long."
+  },
+  "review": {
+    "summary": "You chose a good moment for the work and gave the right reason. The remaining problem is who waits for it: at the moment, that is the person who posts.",
+    "strengths": [
+      {
+        "title": "You compared reads and writes",
+        "explanation": "Your choice follows from the traffic, not from a pattern.",
+        "evidenceRefs": ["answer:when-to-work"]
+      },
+      {
+        "title": "You know the limit of the design",
+        "explanation": "You saw that a very famous person needs another solution.",
+        "evidenceRefs": ["answer:famous-person"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "Posting waits for every follower",
+        "category": "latency",
+        "severity": "high",
+        "explanation": "The service calls the feed writer directly, so the person who posts waits until all lists have changed. When the feed writers are slow, that wait becomes much longer.",
+        "evidenceRefs": ["req:posting-is-quick:slow-writer", "answer:who-waits"],
+        "affectedComponentIds": ["api", "fanout"],
+        "suggestedImprovement": "Put something between the service and the feed writers that accepts the job at once.",
+        "tradeoff": "A post then reaches the feeds a moment later, so decide how late is acceptable.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "read-or-write",
+        "status": "addressed",
+        "explanation": "You compared how often people read and write.",
+        "evidenceRefs": ["answer:when-to-work"]
+      },
+      {
+        "rubricItemId": "separate-slow-work",
+        "status": "partially_addressed",
+        "explanation": "Reading is separate from the slow work. Posting is not.",
+        "evidenceRefs": ["answer:who-waits", "req:posting-is-quick:normal"]
+      },
+      {
+        "rubricItemId": "limits",
+        "status": "addressed",
+        "explanation": "You described the case that breaks this design.",
+        "evidenceRefs": ["answer:famous-person"]
+      }
+    ],
+    "nextExperiment": "Put a queue in front of the feed writers. Compare the slowest 1% of requests in the test with slow feed writers.",
+    "nextQuestion": "How could you combine both designs, so that posts of famous people do not need millions of changes?"
+  }
+}

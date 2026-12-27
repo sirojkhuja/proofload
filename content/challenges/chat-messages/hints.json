@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "Reads or writes?",
+      "text": "Look at how many requests save a message. Then remember which copy of the database stores them."
+    },
+    {
+      "title": "Calculate the limit",
+      "text": "One write takes 8 ms, and 20 fit at the same time. So one database stores at most 20 ÷ 0.008 = 2,500 messages per second. How many arrive on New Year’s Eve?"
+    },
+    {
+      "title": "Divide the writes",
+      "text": "Replace the database with a sharded one. Each shard stores only its own chats."
+    },
+    {
+      "title": "Leave some room",
+      "text": "The shards also serve the reads. Two shards are enough for the writes alone, but not for both."
+    }
+  ]
+}

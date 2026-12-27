@@ -2,7 +2,7 @@
 
 ## Now: is the review useful?
 
-The first challenge works from start to finish. We have not yet shown that people learn more from it.
+The challenges work from start to finish. We have not yet shown that people learn more from it.
 
 - [ ] Two experienced engineers review the [evaluation cases](evals/README.md)
 - [ ] Compare AI reviews with and without simulation evidence
@@ -14,7 +14,8 @@ If evidence does not make reviews better, we will change direction and offer the
 ## Next: more to learn
 
 - [x] A second challenge: protect an API with a rate limiter
-- [ ] A third challenge: a news feed
+- [x] Ten challenges, including a news feed
+- [x] A playground for your own designs
 - [ ] Five short lessons linked to the challenges
 - [x] Compare any two attempts side by side
 - [ ] Prepare the interface for translation, then Uzbek and Russian

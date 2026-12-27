@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "Look at the queries",
+      "text": "Run the normal day and look at how busy the database is. Then calculate: 2,000 pages, each needed at most once every 5 seconds, is at most 400 queries per second."
+    },
+    {
+      "title": "Who asks twice?",
+      "text": "Calculating a page takes 60 ms. During that time, every fan who opens the same page misses the cache too, and asks again."
+    },
+    {
+      "title": "One request is enough",
+      "text": "The cache has a setting for this. Read its condition carefully: who has to read the database?"
+    },
+    {
+      "title": "Change the connections",
+      "text": "Let the service read only from the cache, and let the cache read from the database. New events from reporters still go directly to the database."
+    }
+  ]
+}

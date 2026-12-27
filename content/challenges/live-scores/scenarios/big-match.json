@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "big-match",
+  "version": "1.0.0",
+  "title": "Big match",
+  "question": "Do all fans see the score of the final?",
+  "run": {
+    "seed": 1,
+    "durationS": 30,
+    "warmupS": 6,
+    "rps": 20000,
+    "readRatio": 0.998,
+    "clientTimeoutMs": 1000,
+    "keys": {
+      "count": 2000,
+      "zipf": 1.2
+    }
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

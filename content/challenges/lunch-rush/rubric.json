@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "reaction-time",
+      "title": "Counts the reaction time",
+      "strongAnswer": "Adds up the steps: noticing the load, starting the server and warming it up. Compares that with how fast the traffic grows.",
+      "watchFor": "Believing that autoscaling reacts at once.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "headroom",
+      "title": "Leaves room to react",
+      "strongAnswer": "Links the target load to the reaction time: the servers that run now must carry the growth until the new ones are ready.",
+      "watchFor": "Choosing a high target because it looks efficient, without checking the growth.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "tradeoffs",
+      "title": "Weighs idle servers against risk",
+      "strongAnswer": "Explains that a lower target or more fixed servers cost money in quiet hours, and says when each is the better choice.",
+      "watchFor": "Treating autoscaling as always cheaper or always better.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

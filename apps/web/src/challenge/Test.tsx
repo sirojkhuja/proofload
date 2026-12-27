@@ -125,8 +125,8 @@ export function ScenarioResult({ id }: { id: string }) {
   const setPlayback = useWorkspace((w) => w.setPlayback);
   const stale = useWorkspace(isStale);
   const free = useWorkspace((w) => !!w.traffic);
-  const first = useWorkspace((w) => w.pack.scenarios[0].id === id);
-  const mine = requirements?.filter((r) => r.scenarioId === id) ?? [];
+  const mine =
+    requirements?.filter((r) => r.scenarioId === id && r.status !== 'not_applicable') ?? [];
   if (!run) {
     return (
       <section className="scenario">
@@ -139,8 +139,6 @@ export function ScenarioResult({ id }: { id: string }) {
   const success = run.systemMetrics.find((m) => m.key === 'success_rate')?.value ?? 100;
   // Without targets, explain the weakest point whenever some users were turned away.
   const failed = free ? success < 99.9 : mine.some((r) => r.status === 'fail');
-  // Advice about the diagram is the same in every test, so show it once.
-  const advice = free && first ? run.diagnostics.filter((d) => d.code !== 'bottleneck') : [];
   const showing = playback?.scenarioId === id;
   return (
     <section className={showing ? 'scenario showing' : 'scenario'}>
@@ -177,11 +175,6 @@ export function ScenarioResult({ id }: { id: string }) {
         ))}
       </ul>
       {failed && reason && <p>{reason.message}</p>}
-      {advice.map((d) => (
-        <p key={d.message} className="small">
-          {d.message}
-        </p>
-      ))}
       {!stale && !showing && (
         <button
           type="button"

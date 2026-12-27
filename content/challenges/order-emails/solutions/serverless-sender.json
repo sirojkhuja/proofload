@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "id": "serverless-sender",
+  "title": "Serverless functions send the emails",
+  "role": "alternative",
+  "summary": "The queue starts a function for each email, so the capacity follows the number of orders.",
+  "explanation": [
+    "During the sale, more functions start by themselves. Afterwards they disappear.",
+    "The limit protects the email provider from too many calls at once."
+  ],
+  "preferWhen": [
+    "There are long quiet times between busy moments.",
+    "You do not want to manage servers."
+  ],
+  "tradeoffs": [
+    "The first emails after a quiet time take longer.",
+    "With constant traffic, this can cost more than workers."
+  ],
+  "notModelled": ["The price per email."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Serverless functions send the emails",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 2,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "queue",
+        "kind": "queue",
+        "label": "Emails to send",
+        "pos": [810, 260],
+        "params": {
+          "maxDepth": 100000,
+          "visibilityTimeoutMs": 5000,
+          "maxReceives": 5,
+          "delivery": "at_least_once"
+        }
+      },
+      {
+        "id": "sender",
+        "kind": "function",
+        "label": "Email function",
+        "pos": [1080, 260],
+        "params": {
+          "serviceMs": 300,
+          "coldStartMs": 500,
+          "maxConcurrency": 300
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "queue",
+        "on": "write"
+      },
+      {
+        "from": "queue",
+        "to": "sender"
+      }
+    ]
+  }
+}

@@ -66,6 +66,10 @@ export function prepareRun(
 
   const events = file.faults.flatMap((fault): unknown[] => {
     if (fault.type === 'spike') return [fault];
+    if (fault.type === 'ramp') {
+      const { multiplier, ...ramp } = fault;
+      return [{ ...ramp, toMultiplier: multiplier }];
+    }
     const { targetKind, targetId, ...event } = fault;
     return copy.nodes
       .filter((n) => n.kind === targetKind && (!targetId || n.id === targetId))

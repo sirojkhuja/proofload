@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "evening",
+  "version": "1.0.0",
+  "title": "Evening",
+  "question": "Does it work with almost three times more people?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 8000,
+    "readRatio": 0.95,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

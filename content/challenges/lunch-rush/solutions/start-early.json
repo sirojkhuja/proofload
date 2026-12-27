@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "start-early",
+  "title": "Autoscaling that starts early",
+  "role": "reference",
+  "summary": "Four servers always run. New ones start when the others are only 40% busy.",
+  "explanation": [
+    "With a target of 40%, more than half of each server is free for the growth until help arrives.",
+    "After lunch, the extra servers disappear again."
+  ],
+  "preferWhen": [
+    "Quiet hours are long and the peaks are high.",
+    "Traffic grows over a minute or more, not in one second."
+  ],
+  "tradeoffs": [
+    "On average, more than half of the running capacity is not used.",
+    "A sudden jump would still be too fast."
+  ],
+  "notModelled": ["Removing servers after the rush, which takes longer than this test."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Autoscaling that starts early",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Hungry people",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "autoscale": "on",
+          "targetUtil": 0.4,
+          "concurrency": 8,
+          "serviceMs": 20,
+          "queueLimit": 100,
+          "maxInstances": 30,
+          "scaleEveryS": 5,
+          "bootS": 5,
+          "warmS": 2,
+          "coldFactor": 2,
+          "scaleDownS": 30
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Restaurants",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 1,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "wait-forever",
+  "title": "No time limit",
+  "reason": "Requests wait for the slow suggestions until all places in the shop service are taken. Then orders fail too.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "shop-works",
+        "scenarioId": "slow"
+      },
+      {
+        "requirementId": "shop-works",
+        "scenarioId": "down"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "slow"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "No time limit",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Shop service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Products",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "rec",
+        "kind": "custom",
+        "label": "Suggestions",
+        "pos": [810, 260],
+        "params": {
+          "instances": 3,
+          "concurrency": 32,
+          "serviceMs": 40
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "rec",
+        "on": "read"
+      }
+    ]
+  }
+}

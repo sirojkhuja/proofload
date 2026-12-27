@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "held-slots",
+      "title": "Sees what the waiting costs",
+      "strongAnswer": "Explains that every request that waits for suggestions keeps a place in the shop service. When all places are taken, requests that do not need suggestions fail too.",
+      "watchFor": "Saying only that the partner is slow, without explaining why the shop stops.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "timeout-choice",
+      "title": "Chooses a sensible time limit",
+      "strongAnswer": "Bases the limit on how long the partner normally needs. Describes both sides: too short removes suggestions on a good day, too long blocks the shop on a bad day.",
+      "watchFor": "Choosing a round number without a reason, or adding retries that send even more work to a slow service.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "degrade-on-purpose",
+      "title": "Decides what can be left out",
+      "strongAnswer": "Separates parts that customers can do without from parts that must work, such as payment or stock. Knows that a page without suggestions is still a success.",
+      "watchFor": "Hiding errors in parts that matter, such as orders.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

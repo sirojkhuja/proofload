@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "id": "setting-without-effect",
+  "title": "The right setting with the wrong connections",
+  "reason": "Only one request should ask, but the service still reads the database itself. So the setting has no effect.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "scores-work",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "scores-work",
+        "scenarioId": "big-match"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "normal"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "The right setting with the wrong connections",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Fans",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Score service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 12,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "cache",
+        "kind": "cache",
+        "label": "Score cache",
+        "pos": [810, 0],
+        "params": {
+          "stampede": "coalesce",
+          "ttlJitter": 0,
+          "mode": "lru",
+          "capacityKeys": 5000,
+          "ttlS": 5,
+          "instances": 2,
+          "concurrency": 8
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Scores",
+        "pos": [810, 260],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 60,
+          "writeMs": 10,
+          "queueLimit": 100
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "cache"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "copy-is-not-failover",
+      "title": "Knows what a replica can do",
+      "strongAnswer": "Explains that replicas keep serving reads, but that nobody takes the writes until a replica becomes the primary.",
+      "watchFor": "Believing that a second copy makes a system survive a crash by itself.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "failover-gap",
+      "title": "Describes the seconds in between",
+      "strongAnswer": "Explains that writes fail or wait while the new primary is chosen, and says what the guest sees.",
+      "watchFor": "Calling the switch instant.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "tradeoffs",
+      "title": "Weighs the costs",
+      "strongAnswer": "Names a real cost, such as paying for a copy, changes that had not reached the replica, or a booking that is confirmed later.",
+      "watchFor": "Saying that the design has no downsides.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

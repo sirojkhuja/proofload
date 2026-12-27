@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "Look at the slow part",
+      "text": "Building a feed takes 30 ms, and 20 fit at the same time in one database copy. How many feeds per second is that? Compare it with the traffic."
+    },
+    {
+      "title": "Two moments to do the work",
+      "text": "You can combine posts when somebody opens a feed, or once when somebody posts. Which one happens more often?"
+    },
+    {
+      "title": "Prepare the feeds",
+      "text": "Read from the ready feeds. For each new post, something has to write to them. Do not let the person who posts wait for that."
+    },
+    {
+      "title": "Or remember the feeds",
+      "text": "You can also keep building feeds from the posts, if a cache answers most of the reads. Then check how many copies of the database the remaining reads need."
+    }
+  ]
+}

@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 1,
+  "id": "order-emails",
+  "version": "1.0.0",
+  "title": "Send an email for every order",
+  "summary": "Customers wait while the shop sends their email, and in a sale the shop stops. Move the slow work away without losing a single email.",
+  "difficulty": "beginner",
+  "estimatedMinutes": 25,
+  "topics": ["Queues", "Background work", "Delivery guarantees"],
+  "learningObjectives": [
+    "Separate work that users wait for from work that can happen later.",
+    "Choose what happens to a job when a worker fails.",
+    "Decide how many workers you need from the delay you accept."
+  ],
+  "brief": [
+    "After every order, a shop sends an email with the details. Sending one email takes about 300 ms, and about 5% of the tries fail.",
+    "During a sale, five times as many people order for a few seconds. An email may arrive a little later, but it must arrive."
+  ],
+  "requirements": {
+    "functional": [
+      "Customers can place orders and look at them.",
+      "Every order is followed by an email.",
+      "A failed email is sent again."
+    ],
+    "nonFunctional": [
+      {
+        "id": "orders-work",
+        "label": "Customers can order",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["normal", "sale", "unreliable"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Users get a quick answer",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 150,
+        "scenarios": ["normal", "sale"]
+      },
+      {
+        "id": "emails-sent",
+        "label": "Emails are sent",
+        "metric": "job_finish_rate",
+        "operator": "gte",
+        "value": 99.5,
+        "scenarios": ["normal", "sale", "unreliable"]
+      },
+      {
+        "id": "emails-soon",
+        "label": "Emails arrive soon",
+        "metric": "job_delay_p95_ms",
+        "operator": "lte",
+        "value": 5000,
+        "scenarios": ["normal", "sale"]
+      }
+    ],
+    "budgetPoints": 24
+  },
+  "traffic": {
+    "averageReadRps": 60,
+    "averageWriteRps": 240,
+    "description": "300 requests per second, and 1,500 for a few seconds during a sale. 80% of them are new orders."
+  },
+  "assumptions": [
+    "One service instance handles 32 requests at a time. If it sends the email itself, it keeps its place until the email is sent.",
+    "One email sender sends 16 emails at the same time.",
+    "A queue can hold 100,000 jobs. If a job is not finished after 5 seconds, it can go to another worker, up to 5 times.",
+    "With serverless functions, each email starts its own small environment. The first start takes 500 ms longer.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "What the email says",
+    "Addresses that do not exist",
+    "A customer who gets the same email twice"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 1,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Holds a slot while it waits for other components.",
+      "maxCount": 1,
+      "given": {
+        "concurrency": 32,
+        "serviceMs": 5
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 32 requests at once.",
+          "min": 1,
+          "max": 12,
+          "initial": 2
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "description": "Stores the orders.",
+      "maxCount": 1,
+      "given": {
+        "replicas": 0,
+        "connections": 20,
+        "readMs": 3,
+        "writeMs": 10
+      },
+      "cost": {
+        "base": 4
+      }
+    },
+    {
+      "kind": "queue",
+      "label": "Queue",
+      "description": "Holds jobs until a worker is free. The service does not wait for them.",
+      "maxCount": 1,
+      "given": {
+        "maxDepth": 100000,
+        "visibilityTimeoutMs": 5000,
+        "maxReceives": 5
+      },
+      "choices": [
+        {
+          "param": "delivery",
+          "label": "When a worker fails",
+          "help": "Decides whether a job can get lost.",
+          "options": [
+            {
+              "value": "at_most_once",
+              "label": "The job is lost"
+            },
+            {
+              "value": "at_least_once",
+              "label": "Another worker tries again"
+            }
+          ],
+          "initial": "at_most_once"
+        }
+      ],
+      "cost": {
+        "base": 2
+      }
+    },
+    {
+      "kind": "worker",
+      "label": "Worker",
+      "description": "Sends emails, one after another in each of its 16 places.",
+      "maxCount": 1,
+      "given": {
+        "concurrency": 16,
+        "serviceMs": 300
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each sends 16 emails at once.",
+          "min": 1,
+          "max": 20,
+          "initial": 2
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "function",
+      "label": "Serverless function",
+      "description": "Starts a small environment for each email that is being sent, up to a limit.",
+      "maxCount": 1,
+      "given": {
+        "serviceMs": 300,
+        "coldStartMs": 500
+      },
+      "editable": [
+        {
+          "param": "maxConcurrency",
+          "label": "Most at the same time",
+          "help": "More emails than this have to wait in the queue.",
+          "min": 10,
+          "max": 400,
+          "initial": 50
+        }
+      ],
+      "cost": {
+        "base": 6
+      }
+    }
+  ],
+  "prediction": {
+    "prompt": "You put a queue between the shop and the email sender. What happens to the emails during the sale?",
+    "options": [
+      {
+        "id": "lost",
+        "label": "Many of them are lost"
+      },
+      {
+        "id": "later",
+        "label": "They arrive later, but all of them arrive"
+      },
+      {
+        "id": "same",
+        "label": "They arrive as fast as before"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "who-waits",
+      "prompt": "Why did customers have problems at the start, although the orders were easy to save? Use a number from your test.",
+      "rubricItemIds": ["separate-work"]
+    },
+    {
+      "id": "failed-jobs",
+      "prompt": "What happens in your design when sending an email fails? What new problem can that cause?",
+      "help": "Imagine that the email was sent, but the worker stopped before it could say so.",
+      "rubricItemIds": ["delivery-choice"]
+    },
+    {
+      "id": "worker-count",
+      "prompt": "How did you decide how much sending capacity you need? What would half of it do during the sale?",
+      "rubricItemIds": ["worker-size"]
+    }
+  ],
+  "scenarios": ["normal", "sale", "unreliable"],
+  "solutions": ["queue-and-workers", "serverless-sender"],
+  "flawed": ["customer-waits", "jobs-get-lost", "too-few-workers"],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My order system",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 2,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "sender",
+        "kind": "worker",
+        "label": "Email sender",
+        "pos": [810, 260],
+        "params": {
+          "instances": 4,
+          "concurrency": 16,
+          "serviceMs": 300
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "sender",
+        "on": "write"
+      }
+    ]
+  }
+}

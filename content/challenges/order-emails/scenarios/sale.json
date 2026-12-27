@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "sale",
+  "version": "1.0.0",
+  "title": "Sale",
+  "question": "Do all emails arrive when five times as many people order?",
+  "run": {
+    "seed": 1,
+    "durationS": 40,
+    "warmupS": 4,
+    "rps": 300,
+    "readRatio": 0.2,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [
+    {
+      "type": "spike",
+      "multiplier": 5,
+      "atS": 8,
+      "forS": 5
+    }
+  ],
+  "overrides": [],
+  "limitations": []
+}

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "slow",
+  "version": "1.0.0",
+  "title": "Slow suggestions",
+  "question": "Does the shop work when suggestions take 50 times longer?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 1000,
+    "readRatio": 0.9,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [
+    {
+      "type": "slow",
+      "targetKind": "custom",
+      "multiplier": 50,
+      "atS": 6,
+      "forS": 8
+    }
+  ],
+  "overrides": [],
+  "limitations": []
+}

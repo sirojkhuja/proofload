@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "Who is waiting?",
+      "text": "Run the starting design and look at the shop service in the “slow” test. How busy is it, and what is it waiting for?"
+    },
+    {
+      "title": "Stop waiting",
+      "text": "Select the connection between the shop service and the suggestions. Set how long it may wait."
+    },
+    {
+      "title": "A late answer is not an error",
+      "text": "With only a time limit, the page still fails when the suggestions are late. Look at the last setting of the connection."
+    },
+    {
+      "title": "Find the right limit",
+      "text": "Most suggestions arrive within 200 ms. With a limit of 50 ms, many good answers would be thrown away. The waiting still costs places, so the service may need a few more instances."
+    }
+  ]
+}

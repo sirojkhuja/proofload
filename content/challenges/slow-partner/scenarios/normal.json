@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "normal",
+  "version": "1.0.0",
+  "title": "Normal day",
+  "question": "Do customers see complete pages?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 1000,
+    "readRatio": 0.9,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

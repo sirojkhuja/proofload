@@ -18,6 +18,8 @@ const MODEL_LIMITS = [
 ];
 const MAX_EVENTS = 40_000_000;
 const SLICE_MS = 250;
+/** Proofload has its own rule for these. */
+const COVERED = new Set(['unreachable', 'client-no-edge']);
 const STORES = new Set(['database', 'sharded_db']);
 
 export interface RunOptions {
@@ -171,6 +173,23 @@ export async function runScenario(
     ],
     limitations: [...file.limitations, ...MODEL_LIMITS],
   };
+}
+
+/** Settings and connections that run, but do not do what the learner probably wants. */
+export function engineAdvice(
+  architecture: Architecture,
+  file: ScenarioFile,
+): { message: string; componentId?: string }[] {
+  try {
+    const { warnings } = prepareRun(architecture, { ...file, overrides: [], faults: [] });
+    return warnings
+      .filter((w) => !COVERED.has(w.code))
+      .map((w) => ({ message: w.message, ...(w.node ? { componentId: w.node } : {}) }));
+  } catch (error) {
+    // The engine-valid rule reports this.
+    if (error instanceof DesignError) return [];
+    throw error;
+  }
 }
 
 /** Problems the engine finds without running anything. */

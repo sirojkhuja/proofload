@@ -1,0 +1,130 @@
+{
+  "schemaVersion": 1,
+  "id": "prepare-on-write",
+  "title": "Prepare the feeds when somebody posts",
+  "role": "reference",
+  "summary": "A new post goes to a queue. Feed writers add it to the list of every follower, so opening a feed is one quick read.",
+  "explanation": [
+    "People read 19 times more often than they write, so doing the work once per post saves most of it.",
+    "The queue separates the slow work. When the feed writers are slow, posts arrive a little later, but nobody waits."
+  ],
+  "preferWhen": [
+    "People read much more often than they write.",
+    "Feeds must open quickly every time."
+  ],
+  "tradeoffs": [
+    "A post appears in the feeds after a short delay.",
+    "A person with millions of followers creates a huge amount of work with one post."
+  ],
+  "notModelled": ["Different numbers of followers. Every post costs the same here."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Prepare the feeds when somebody posts",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "People",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Feed service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 8,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "posts",
+        "kind": "database",
+        "label": "Posts",
+        "pos": [810, 221],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 30,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "queue",
+        "kind": "queue",
+        "label": "New posts",
+        "pos": [810, 360],
+        "params": {
+          "maxDepth": 100000,
+          "delivery": "at_least_once",
+          "visibilityTimeoutMs": 10000,
+          "maxReceives": 5
+        }
+      },
+      {
+        "id": "fanout",
+        "kind": "worker",
+        "label": "Feed writer",
+        "pos": [1080, 360],
+        "params": {
+          "instances": 14,
+          "concurrency": 8,
+          "serviceMs": 200
+        }
+      },
+      {
+        "id": "feeds",
+        "kind": "sharded_db",
+        "label": "Ready feeds",
+        "pos": [1350, 0],
+        "params": {
+          "shards": 2,
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 2,
+          "writeMs": 5
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "feeds",
+        "on": "read"
+      },
+      {
+        "from": "api",
+        "to": "posts",
+        "on": "write"
+      },
+      {
+        "from": "api",
+        "to": "queue",
+        "on": "write"
+      },
+      {
+        "from": "queue",
+        "to": "fanout"
+      },
+      {
+        "from": "fanout",
+        "to": "feeds"
+      }
+    ]
+  }
+}

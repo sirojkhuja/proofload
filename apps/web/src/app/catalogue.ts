@@ -5,4 +5,11 @@ const files = import.meta.glob<Challenge>('../../../../content/challenges/*/chal
   eager: true,
   import: 'default',
 });
-export const catalogue: Challenge[] = Object.values(files);
+const LEVELS: Challenge['difficulty'][] = ['beginner', 'intermediate', 'advanced'];
+/** Easiest first, so a new learner can start at the top. */
+export const catalogue: Challenge[] = Object.values(files).toSorted(
+  (a, b) =>
+    LEVELS.indexOf(a.difficulty) - LEVELS.indexOf(b.difficulty) ||
+    a.estimatedMinutes - b.estimatedMinutes ||
+    a.title.localeCompare(b.title),
+);

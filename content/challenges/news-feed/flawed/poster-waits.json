@@ -1,0 +1,121 @@
+{
+  "schemaVersion": 1,
+  "id": "poster-waits",
+  "title": "The person who posts waits",
+  "reason": "Reading is quick, but whoever writes a post waits until all lists have changed.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "feeds-work",
+        "scenarioId": "slow-writer"
+      },
+      {
+        "requirementId": "posting-is-quick",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "posting-is-quick",
+        "scenarioId": "evening"
+      },
+      {
+        "requirementId": "posting-is-quick",
+        "scenarioId": "slow-writer"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "The person who posts waits",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "People",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Feed service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 8,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "posts",
+        "kind": "database",
+        "label": "Posts",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 30,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "fanout",
+        "kind": "worker",
+        "label": "Feed writer",
+        "pos": [810, 260],
+        "params": {
+          "instances": 12,
+          "concurrency": 8,
+          "serviceMs": 200
+        }
+      },
+      {
+        "id": "feeds",
+        "kind": "sharded_db",
+        "label": "Ready feeds",
+        "pos": [1080, 0],
+        "params": {
+          "shards": 2,
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 2,
+          "writeMs": 5
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "feeds",
+        "on": "read"
+      },
+      {
+        "from": "api",
+        "to": "posts",
+        "on": "write"
+      },
+      {
+        "from": "api",
+        "to": "fanout",
+        "on": "write"
+      },
+      {
+        "from": "fanout",
+        "to": "feeds"
+      }
+    ]
+  }
+}

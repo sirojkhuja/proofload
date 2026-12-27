@@ -6,7 +6,7 @@ import {
   type Component,
   type Connection,
 } from '@proofload/domain';
-import { checkWithEngine } from '@proofload/simulator-adapter';
+import { checkWithEngine, engineAdvice } from '@proofload/simulator-adapter';
 import { designCost } from './cost.ts';
 
 /** Kinds that keep data for good. */
@@ -222,6 +222,25 @@ export const RULES: Rule[] = [
     check: reaches('write'),
   },
   {
+    id: 'stores-are-filled',
+    title: 'Data that is read is also written',
+    level: 'fail',
+    passed: 'Something writes to every place that is read.',
+    check: (_challenge, design) => {
+      const stores = design.nodes.filter((n) => STORES.has(n.kind));
+      // With one store, the write path rule already covers this.
+      if (stores.length < 2) return [];
+      const reads = reachable(design, 'read');
+      const writes = reachable(design, 'write');
+      return stores
+        .filter((n) => reads.has(n.id) && !writes.has(n.id))
+        .map((n) => ({
+          message: `${componentName(n)} is read, but nothing writes to it, so it stays empty.`,
+          componentIds: [n.id],
+        }));
+    },
+  },
+  {
     id: 'complexity-budget',
     title: 'The design fits the complexity budget',
     level: 'fail',
@@ -248,6 +267,17 @@ export const RULES: Rule[] = [
           componentIds: [n.id],
         }));
     },
+  },
+  {
+    id: 'simulator-advice',
+    title: 'Settings and connections have an effect',
+    level: 'warn',
+    passed: 'The simulator sees nothing unusual.',
+    check: (_challenge, design, scenario) =>
+      engineAdvice(design, scenario).map((a) => ({
+        message: a.message,
+        ...(a.componentId ? { componentIds: [a.componentId] } : {}),
+      })),
   },
   {
     id: 'cache-receives-reads',
@@ -285,6 +315,7 @@ export const GENERAL_RULES: ReadonlySet<string> = new Set([
   'engine-valid',
   'setting-range',
   'unused-components',
+  'simulator-advice',
   'cache-receives-reads',
   'single-service-instance',
 ]);

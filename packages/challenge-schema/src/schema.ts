@@ -169,6 +169,8 @@ export const faultSchema = z.discriminatedUnion('type', [
     ...window,
   }),
   z.strictObject({ type: z.literal('spike'), multiplier: z.number().min(1).max(100), ...window }),
+  /** Traffic grows evenly to this many times normal, and stays there. */
+  z.strictObject({ type: z.literal('ramp'), multiplier: z.number().min(1).max(100), ...window }),
 ]);
 
 export const scenarioSchema = z.strictObject({

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "design": "jobs-get-lost",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "who-waits": "Each order waited about 300 ms for its email, so the service was full during the sale.",
+    "failed-jobs": "The queue keeps the jobs safe, so no email is lost.",
+    "worker-count": "240 emails per second need about 72 places. I took more, because the sale has five times as many orders."
+  },
+  "review": {
+    "summary": "You separated the slow work well, and you calculated the number of workers. One belief needs another look: in your design, the queue does lose emails.",
+    "strengths": [
+      {
+        "title": "Customers no longer wait",
+        "explanation": "You saw what filled the service and moved that work behind a queue.",
+        "evidenceRefs": ["answer:who-waits", "req:orders-work:sale"]
+      },
+      {
+        "title": "You calculated the workers",
+        "explanation": "You started from the number of emails and the time for each one.",
+        "evidenceRefs": ["answer:worker-count", "req:emails-soon:sale"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "A failed email is never sent again",
+        "category": "availability",
+        "severity": "high",
+        "explanation": "Your queue deletes a job as soon as a worker takes it. When sending fails, the job is gone, and some customers never get their email.",
+        "evidenceRefs": ["req:emails-sent:unreliable", "answer:failed-jobs"],
+        "affectedComponentIds": ["queue"],
+        "suggestedImprovement": "Change what the queue does when a worker fails, and run the test with unreliable sending again.",
+        "tradeoff": "A job can then run twice, so the sender should remember which emails it has sent.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "separate-work",
+        "status": "addressed",
+        "explanation": "You explained who was waiting and why.",
+        "evidenceRefs": ["answer:who-waits"]
+      },
+      {
+        "rubricItemId": "delivery-choice",
+        "status": "not_addressed",
+        "explanation": "You expect that no email is lost, but the test shows that some are.",
+        "evidenceRefs": ["answer:failed-jobs", "req:emails-sent:unreliable"]
+      },
+      {
+        "rubricItemId": "worker-size",
+        "status": "addressed",
+        "explanation": "Your number comes from the traffic and the time per email.",
+        "evidenceRefs": ["answer:worker-count"]
+      }
+    ],
+    "nextExperiment": "Let another worker try again after a failure. Compare how many emails are sent, and how long they take.",
+    "nextQuestion": "The email was sent, but the worker stopped before it told the queue. What does the customer get, and how could you prevent it?"
+  }
+}

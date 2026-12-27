@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "build-every-time",
+  "title": "Build every feed when it is opened",
+  "reason": "One database copy can build about 670 feeds per second, but thousands are opened.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "feeds-work",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "feeds-work",
+        "scenarioId": "evening"
+      },
+      {
+        "requirementId": "feeds-work",
+        "scenarioId": "slow-writer"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "evening"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "slow-writer"
+      },
+      {
+        "requirementId": "posting-is-quick",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "posting-is-quick",
+        "scenarioId": "evening"
+      },
+      {
+        "requirementId": "posting-is-quick",
+        "scenarioId": "slow-writer"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Build every feed when it is opened",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "People",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Feed service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 6,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "posts",
+        "kind": "database",
+        "label": "Posts",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 30,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "posts"
+      }
+    ]
+  }
+}

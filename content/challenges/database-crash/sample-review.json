@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "design": "copy-without-failover",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "copies": "I added two replicas, so there are always copies if the primary crashes.",
+    "gap": "The guest does not notice, because the replicas have all the data.",
+    "tradeoff": "Two more copies cost more."
+  },
+  "review": {
+    "summary": "Your replicas keep the search working during the crash, and that is most of the traffic. Bookings still stop, because no replica takes over the writes.",
+    "strengths": [
+      {
+        "title": "Searching survives the crash",
+        "explanation": "The replicas serve the reads while the primary is down.",
+        "evidenceRefs": ["sim:crash:success_rate", "answer:copies"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "Nobody takes the bookings after the crash",
+        "category": "availability",
+        "severity": "critical",
+        "explanation": "Only the primary can store bookings, and your design waits until it is back. Every booking in that time fails, although two complete copies are running.",
+        "evidenceRefs": ["req:booking-works:crash", "answer:gap"],
+        "affectedComponentIds": ["db"],
+        "suggestedImprovement": "Let a replica become the new primary when the old one fails.",
+        "tradeoff": "Changes that had not reached the replica can be lost, so decide whether that is acceptable.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "copy-is-not-failover",
+        "status": "partially_addressed",
+        "explanation": "You have the copies. They also need permission to take over.",
+        "evidenceRefs": ["answer:copies", "req:booking-works:crash"]
+      },
+      {
+        "rubricItemId": "failover-gap",
+        "status": "not_addressed",
+        "explanation": "A guest who books after the crash sees an error in your design.",
+        "evidenceRefs": ["answer:gap"]
+      },
+      {
+        "rubricItemId": "tradeoffs",
+        "status": "partially_addressed",
+        "explanation": "You named the cost of the copies. Think about the last changes before the crash too.",
+        "evidenceRefs": ["answer:tradeoff"]
+      }
+    ],
+    "nextExperiment": "Switch on automatic failover and run the crash again. Compare how many requests fail.",
+    "nextQuestion": "The old primary comes back and does not know that it was replaced. What could go wrong?"
+  }
+}

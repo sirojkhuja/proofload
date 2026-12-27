@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "jobs-get-lost",
+  "title": "Failed emails are lost",
+  "reason": "The queue deletes a job when a worker takes it. When sending fails, nobody tries again.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "emails-sent",
+        "scenarioId": "unreliable"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Failed emails are lost",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 2,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "queue",
+        "kind": "queue",
+        "label": "Emails to send",
+        "pos": [810, 260],
+        "params": {
+          "maxDepth": 100000,
+          "visibilityTimeoutMs": 5000,
+          "maxReceives": 5,
+          "delivery": "at_most_once"
+        }
+      },
+      {
+        "id": "sender",
+        "kind": "worker",
+        "label": "Email sender",
+        "pos": [1080, 260],
+        "params": {
+          "instances": 12,
+          "concurrency": 16,
+          "serviceMs": 300
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "queue",
+        "on": "write"
+      },
+      {
+        "from": "queue",
+        "to": "sender"
+      }
+    ]
+  }
+}

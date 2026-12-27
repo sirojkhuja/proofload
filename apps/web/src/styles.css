@@ -340,10 +340,15 @@ label {
   gap: 1.5rem;
 }
 .challenge-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 1rem;
   list-style: none;
 }
 .challenge-list a {
   display: grid;
+  align-content: start;
+  height: 100%;
   gap: 0.4rem;
   padding: 1.5rem;
   border: 1px solid var(--line);

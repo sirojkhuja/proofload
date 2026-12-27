@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- Eight new challenges, ten in total: photo sharing, chat messages, a slow partner, order emails, a news feed, a database crash, a lunch rush and live scores
+- The diagram check shows advice from the simulator about settings that have no effect
 - Playground: draw any system from 16 components, choose the traffic, break parts of it and share it with a link
 - Connections can have a time limit, retries and a fallback
 - Measurements for background jobs, complete answers and lost changes

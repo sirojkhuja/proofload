@@ -1100,8 +1100,8 @@
   "examples": [
     {
       "id": "simple",
-      "title": "Users, a service and a database",
-      "summary": "The smallest useful system. A good place to start.",
+      "title": "A simple web application",
+      "summary": "Users, a load balancer, a service and a database. A good place to start.",
       "traffic": {
         "rps": 1000,
         "readPercent": 90,
@@ -1112,7 +1112,7 @@
       },
       "design": {
         "schema": "loadsketch/design@1",
-        "name": "Users, a service and a database",
+        "name": "A simple web application",
         "nodes": [
           {
             "id": "users",
@@ -1124,10 +1124,19 @@
             }
           },
           {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [260, 120],
+            "params": {
+              "policy": "round_robin"
+            }
+          },
+          {
             "id": "api",
             "kind": "service",
             "label": "Service",
-            "pos": [300, 120],
+            "pos": [520, 120],
             "params": {
               "instances": 2,
               "concurrency": 32,
@@ -1146,7 +1155,7 @@
             "id": "db",
             "kind": "database",
             "label": "Database",
-            "pos": [600, 120],
+            "pos": [780, 120],
             "params": {
               "replicas": 0,
               "connections": 20,
@@ -1161,6 +1170,10 @@
         "edges": [
           {
             "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
             "to": "api"
           },
           {
@@ -1310,9 +1323,18 @@
             "id": "users",
             "kind": "client",
             "label": "Users",
-            "pos": [0, 140],
+            "pos": [-240, 140],
             "params": {
               "weight": 1
+            }
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [10, 140],
+            "params": {
+              "policy": "round_robin"
             }
           },
           {
@@ -1395,6 +1417,10 @@
         "edges": [
           {
             "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
             "to": "api"
           },
           {
@@ -1440,9 +1466,18 @@
             "id": "users",
             "kind": "client",
             "label": "Customers",
-            "pos": [0, 140],
+            "pos": [-240, 140],
             "params": {
               "weight": 1
+            }
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [10, 140],
+            "params": {
+              "policy": "round_robin"
             }
           },
           {
@@ -1508,6 +1543,10 @@
         "edges": [
           {
             "from": "users",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
             "to": "shop"
           },
           {

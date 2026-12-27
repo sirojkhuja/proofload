@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "id": "many-retries",
+  "title": "Trying again and again",
+  "reason": "Three more tries multiply the work for a service that is already too slow, and each request waits four times.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "shop-works",
+        "scenarioId": "slow"
+      },
+      {
+        "requirementId": "shop-works",
+        "scenarioId": "down"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "slow"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "down"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Trying again and again",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Shop service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Products",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "rec",
+        "kind": "custom",
+        "label": "Suggestions",
+        "pos": [810, 260],
+        "params": {
+          "instances": 3,
+          "concurrency": 32,
+          "serviceMs": 40
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "rec",
+        "on": "read",
+        "timeoutMs": 200,
+        "retries": 3,
+        "fallback": "on"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "Calculate the need",
+      "text": "Each request keeps a place for about 25 ms. At 3,600 requests per second, how many places are in use at the same time? One instance has 8."
+    },
+    {
+      "title": "The budget says no",
+      "text": "Enough fixed instances for lunch would cost about 12 points, on top of the database and the load balancer. Look for a setting that adds instances only when they are needed."
+    },
+    {
+      "title": "Watch the delay",
+      "text": "Play the lunch test on the diagram, second by second. When does the queue start to grow, and when does it get shorter?"
+    },
+    {
+      "title": "Start earlier",
+      "text": "If new servers start when the others are 90% busy, only 10% is left for all the growth in the meantime. Try a lower target."
+    }
+  ]
+}

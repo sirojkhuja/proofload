@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "cdn-reads-storage",
+  "title": "The CDN reads the storage directly",
+  "role": "alternative",
+  "summary": "Photo requests never touch your service. The CDN fetches missing photos from the storage, and the service only handles uploads.",
+  "explanation": [
+    "Reads and writes take separate paths. Two service instances are enough, because they only handle uploads.",
+    "A problem in the service no longer stops visitors from opening photos."
+  ],
+  "preferWhen": [
+    "Photos are public, so nobody has to check who opens them.",
+    "You want the smallest number of servers."
+  ],
+  "tradeoffs": [
+    "Your code cannot check or count the photo requests.",
+    "A deleted photo can stay visible in the CDN for a while."
+  ],
+  "notModelled": ["Links that expire, which can protect private photos in this design."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "The CDN reads the storage directly",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Visitors",
+        "pos": [0, 130]
+      },
+      {
+        "id": "cdn",
+        "kind": "cdn",
+        "label": "CDN",
+        "pos": [270, 0],
+        "params": {
+          "hitRatio": 0.9
+        }
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 260]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Photo service",
+        "pos": [540, 260],
+        "params": {
+          "instances": 2,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "store",
+        "kind": "object_storage",
+        "label": "Photo storage",
+        "pos": [810, 130],
+        "params": {
+          "getMs": 40,
+          "putMs": 80,
+          "concurrency": 2000
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "cdn",
+        "on": "read"
+      },
+      {
+        "from": "users",
+        "to": "lb",
+        "on": "write"
+      },
+      {
+        "from": "cdn",
+        "to": "store"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "store"
+      }
+    ]
+  }
+}

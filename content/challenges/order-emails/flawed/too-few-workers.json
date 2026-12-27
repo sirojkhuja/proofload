@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "id": "too-few-workers",
+  "title": "Too few workers",
+  "reason": "Six workers are enough for a normal day. After the sale, the line of waiting emails is too long.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "emails-sent",
+        "scenarioId": "sale"
+      },
+      {
+        "requirementId": "emails-soon",
+        "scenarioId": "sale"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Too few workers",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 2,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "queue",
+        "kind": "queue",
+        "label": "Emails to send",
+        "pos": [810, 260],
+        "params": {
+          "maxDepth": 100000,
+          "visibilityTimeoutMs": 5000,
+          "maxReceives": 5,
+          "delivery": "at_least_once"
+        }
+      },
+      {
+        "id": "sender",
+        "kind": "worker",
+        "label": "Email sender",
+        "pos": [1080, 260],
+        "params": {
+          "instances": 6,
+          "concurrency": 16,
+          "serviceMs": 300
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "queue",
+        "on": "write"
+      },
+      {
+        "from": "queue",
+        "to": "sender"
+      }
+    ]
+  }
+}

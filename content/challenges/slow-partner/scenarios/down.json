@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "down",
+  "version": "1.0.0",
+  "title": "No suggestions",
+  "question": "Does the shop work when the suggestions do not answer at all?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 1000,
+    "readRatio": 0.9,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [
+    {
+      "type": "down",
+      "targetKind": "custom",
+      "atS": 6,
+      "forS": 8
+    }
+  ],
+  "overrides": [],
+  "limitations": []
+}

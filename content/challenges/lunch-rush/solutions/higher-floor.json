@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "id": "higher-floor",
+  "title": "More servers that always run",
+  "role": "alternative",
+  "summary": "Eight servers always run, and autoscaling adds more when they are 60% busy.",
+  "explanation": [
+    "The larger group can carry more of the growth by itself, so the target can be higher.",
+    "A small surprise outside lunch is no problem either."
+  ],
+  "preferWhen": [
+    "Surprises can happen at any time of the day.",
+    "The servers can do other work in quiet hours."
+  ],
+  "tradeoffs": [
+    "You pay for eight servers all night.",
+    "The target still has to leave time for new servers to start."
+  ],
+  "notModelled": ["Starting servers at a fixed time, just before lunch."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "More servers that always run",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Hungry people",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 8,
+          "autoscale": "on",
+          "targetUtil": 0.6,
+          "concurrency": 8,
+          "serviceMs": 20,
+          "queueLimit": 100,
+          "maxInstances": 30,
+          "scaleEveryS": 5,
+          "bootS": 5,
+          "warmS": 2,
+          "coldFactor": 2,
+          "scaleDownS": 30
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Restaurants",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 1,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

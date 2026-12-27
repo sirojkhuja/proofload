@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "id": "morning-size",
+  "title": "Only enough servers for the morning",
+  "reason": "Three servers are enough at 11 o’clock. At noon, most orders fail.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "orders-work",
+        "scenarioId": "lunch"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "lunch"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Only enough servers for the morning",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Hungry people",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 3,
+          "autoscale": "off",
+          "targetUtil": 0.6,
+          "concurrency": 8,
+          "serviceMs": 20,
+          "queueLimit": 100,
+          "maxInstances": 30,
+          "scaleEveryS": 5,
+          "bootS": 5,
+          "warmS": 2,
+          "coldFactor": 2,
+          "scaleDownS": 30
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Restaurants",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 1,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

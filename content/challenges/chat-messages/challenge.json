@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "id": "chat-messages",
+  "version": "1.0.0",
+  "title": "Store every message of a chat app",
+  "summary": "Half of all requests save a new message. Copies of the database will not help you this time.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 30,
+  "topics": ["Write scaling", "Sharding", "Replication"],
+  "learningObjectives": [
+    "See why read replicas do not help with many writes.",
+    "Explain how sharding divides writes.",
+    "Decide how many shards you need, with room for a peak."
+  ],
+  "brief": [
+    "People send and read messages in a chat app. Unlike most websites, this app writes as often as it reads.",
+    "On New Year’s Eve, everyone sends messages at the same moment. No message may be refused."
+  ],
+  "requirements": {
+    "functional": [
+      "People can send messages.",
+      "People can read the messages in their chats.",
+      "A sent message is stored for good."
+    ],
+    "nonFunctional": [
+      {
+        "id": "messages-work",
+        "label": "Messages are sent and read",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["normal", "new-year"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Users get a quick answer",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 100,
+        "scenarios": ["normal", "new-year"]
+      },
+      {
+        "id": "stored-soon",
+        "label": "Waiting messages are stored quickly",
+        "metric": "job_delay_p95_ms",
+        "operator": "lte",
+        "value": 1000,
+        "scenarios": ["normal", "new-year"]
+      }
+    ],
+    "budgetPoints": 24
+  },
+  "traffic": {
+    "averageReadRps": 2000,
+    "averageWriteRps": 2000,
+    "description": "4,000 requests per second on a normal day and 10,000 on New Year’s Eve. Half of them are new messages."
+  },
+  "assumptions": [
+    "One service instance handles 32 requests at a time and spends 3 ms of its own time on each.",
+    "A database handles 20 queries at a time. A read takes 3 ms and a write takes 8 ms.",
+    "Every replica must also store every message, which costs it about a third of the time of a write.",
+    "A sharded database divides the chats over its shards. Each shard is as strong as one database.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "Push notifications",
+    "Encryption",
+    "Searching in old messages",
+    "Moving chats when you add a shard later"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 1,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Holds a slot while it waits for the database.",
+      "maxCount": 2,
+      "given": {
+        "concurrency": 32,
+        "serviceMs": 3
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 32 requests at once.",
+          "min": 1,
+          "max": 20,
+          "initial": 4
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "description": "One primary stores every write. Replicas are copies that only serve reads.",
+      "maxCount": 1,
+      "given": {
+        "connections": 20,
+        "readMs": 3,
+        "writeMs": 8
+      },
+      "editable": [
+        {
+          "param": "replicas",
+          "label": "Read replicas",
+          "help": "Extra copies that serve reads. All writes go to the primary.",
+          "min": 0,
+          "max": 6
+        }
+      ],
+      "cost": {
+        "base": 4,
+        "per": {
+          "replicas": 2
+        }
+      }
+    },
+    {
+      "kind": "sharded_db",
+      "label": "Sharded database",
+      "description": "Divides the data over several databases. Each one stores only its own part.",
+      "maxCount": 1,
+      "given": {
+        "replicas": 0,
+        "connections": 20,
+        "readMs": 3,
+        "writeMs": 8
+      },
+      "editable": [
+        {
+          "param": "shards",
+          "label": "Shards",
+          "help": "How many parts the data is divided into.",
+          "min": 2,
+          "max": 8
+        }
+      ],
+      "cost": {
+        "base": 2,
+        "per": {
+          "shards": 3
+        }
+      }
+    },
+    {
+      "kind": "queue",
+      "label": "Queue",
+      "description": "Accepts messages at once and holds them until a worker stores them.",
+      "maxCount": 1,
+      "given": {
+        "maxDepth": 100000,
+        "delivery": "at_least_once",
+        "visibilityTimeoutMs": 5000,
+        "maxReceives": 0
+      },
+      "cost": {
+        "base": 2
+      }
+    },
+    {
+      "kind": "worker",
+      "label": "Worker",
+      "description": "Takes messages from the queue and stores them.",
+      "maxCount": 1,
+      "given": {
+        "concurrency": 16,
+        "serviceMs": 1
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 16 messages at once.",
+          "min": 1,
+          "max": 10,
+          "initial": 2
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    }
+  ],
+  "prediction": {
+    "prompt": "You add four read replicas to the starting design. What happens on New Year’s Eve?",
+    "options": [
+      {
+        "id": "works",
+        "label": "It works, because five copies share the load"
+      },
+      {
+        "id": "half",
+        "label": "About half of the requests fail"
+      },
+      {
+        "id": "same",
+        "label": "Nothing changes at all"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "why-not-replicas",
+      "prompt": "Why do read replicas not solve the problem? Use a number from your test.",
+      "rubricItemIds": ["write-limit"]
+    },
+    {
+      "id": "shard-count",
+      "prompt": "How did you choose the number of shards? What happens with one shard fewer?",
+      "help": "Calculate how many writes per second one database can store.",
+      "rubricItemIds": ["shard-size"]
+    },
+    {
+      "id": "tradeoff",
+      "prompt": "What becomes harder with your design? Think about a request that needs data from many chats.",
+      "rubricItemIds": ["tradeoffs"]
+    }
+  ],
+  "scenarios": ["normal", "new-year"],
+  "solutions": ["four-shards", "queue-and-shards"],
+  "flawed": ["one-database", "read-replicas", "two-shards", "more-servers"],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My chat app",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "People",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Chat service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Messages",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 8
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

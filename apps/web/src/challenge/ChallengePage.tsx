@@ -73,13 +73,14 @@ function Loaded({ pack }: { pack: ChallengePackage }) {
 function Lab() {
   const step = useWorkspace((w) => w.step);
   const { challenge } = useWorkspace((w) => w.pack);
+  const selected = useWorkspace((w) => w.selection?.id);
   const panel = useRef<HTMLElement>(null);
   const Panel = PANELS[step];
 
-  // Start each step at the top.
+  // Start each step, and the settings of each component, at the top.
   useEffect(() => {
     panel.current?.scrollTo(0, 0);
-  }, [step]);
+  }, [step, selected]);
 
   return (
     <main id="main" className="lab">

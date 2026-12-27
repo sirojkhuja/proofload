@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "cdn-and-storage",
+  "title": "A CDN in front of file storage",
+  "role": "reference",
+  "summary": "Photos move to file storage, and a CDN answers most requests before they reach the service.",
+  "explanation": [
+    "The CDN answers 90% of the photo requests. Of 20,000 requests per second, only about 2,200 reach the service.",
+    "File storage works on many photos at the same time, so waiting for a photo no longer blocks everyone else."
+  ],
+  "preferWhen": [
+    "Every photo request that the CDN cannot answer must be checked by your code.",
+    "You want one simple path through the system."
+  ],
+  "tradeoffs": [
+    "A deleted photo can stay visible in the CDN for a while.",
+    "The service still waits for the storage when the CDN has no copy."
+  ],
+  "notModelled": ["Clearing copies from the CDN when a photo changes."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "A CDN in front of file storage",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Visitors",
+        "pos": [0, 130]
+      },
+      {
+        "id": "cdn",
+        "kind": "cdn",
+        "label": "CDN",
+        "pos": [270, 130],
+        "params": {
+          "hitRatio": 0.9
+        }
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [540, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Photo service",
+        "pos": [810, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "store",
+        "kind": "object_storage",
+        "label": "Photo storage",
+        "pos": [1080, 130],
+        "params": {
+          "getMs": 40,
+          "putMs": 80,
+          "concurrency": 2000
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "cdn"
+      },
+      {
+        "from": "cdn",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "store"
+      }
+    ]
+  }
+}

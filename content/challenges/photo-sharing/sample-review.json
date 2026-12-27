@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "design": "cdn-with-database",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "bottleneck": "The database was 100% busy, because there were too many requests.",
+    "cdn-role": "The CDN answers 90% of the photo requests, so only a few reach my system.",
+    "tradeoff": "A deleted photo may stay in the CDN for some time."
+  },
+  "review": {
+    "summary": "The CDN is a strong first step, and you know its main drawback. The photos are still in the database, and that keeps it full even on a normal day.",
+    "strengths": [
+      {
+        "title": "You removed most of the work",
+        "explanation": "Most photo requests never reach your service, and you explained why.",
+        "evidenceRefs": ["answer:cdn-role", "rule:reads-reach-database"]
+      },
+      {
+        "title": "You see the cost of copies",
+        "explanation": "A deleted photo that stays visible is the most important drawback of a CDN.",
+        "evidenceRefs": ["answer:tradeoff"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "The database is still the bottleneck",
+        "category": "capacity",
+        "severity": "high",
+        "explanation": "The remaining reads and all uploads go to the database. Each one keeps a connection busy for a long time, so requests still fail on a normal day.",
+        "evidenceRefs": ["req:photos-load:normal", "sim:normal:db:utilization"],
+        "affectedComponentIds": ["db"],
+        "suggestedImprovement": "Store the photos in a component that can work on many of them at the same time, then run both tests again.",
+        "tradeoff": "Photos and other data then live in two places, and you have to keep them in step.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "right-store",
+        "status": "partially_addressed",
+        "explanation": "You saw that the database was full. Add how long one photo keeps a connection busy, because that explains why.",
+        "evidenceRefs": ["answer:bottleneck"]
+      },
+      {
+        "rubricItemId": "less-origin-load",
+        "status": "addressed",
+        "explanation": "You explained what the CDN answers and what is left.",
+        "evidenceRefs": ["answer:cdn-role"]
+      },
+      {
+        "rubricItemId": "tradeoffs",
+        "status": "partially_addressed",
+        "explanation": "You named a real cost. Also compare your design with another one.",
+        "evidenceRefs": ["answer:tradeoff"]
+      }
+    ],
+    "nextExperiment": "Replace the database with file storage and keep the CDN. Compare how busy each one is.",
+    "nextQuestion": "A member deletes a photo for privacy reasons. How would you make sure that nobody can open it any more?"
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "design": "limit-without-fallback",
+  "note": "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.",
+  "answers": {
+    "why-everything": "The shop service was full of requests that waited for suggestions, so there was no place left for orders.",
+    "time-limit": "I chose 200 ms, because most suggestions arrive before that.",
+    "without-it": "The customer sees an error page and can try again."
+  },
+  "review": {
+    "summary": "You found the real cause, and your time limit is well chosen. The shop now stops waiting in time, but it still shows an error instead of the product.",
+    "strengths": [
+      {
+        "title": "You explained why orders failed",
+        "explanation": "You saw that waiting requests take the places that orders need.",
+        "evidenceRefs": ["answer:why-everything"]
+      },
+      {
+        "title": "You chose the limit with a reason",
+        "explanation": "You compared the limit with how long suggestions normally take.",
+        "evidenceRefs": ["answer:time-limit", "req:fast-responses:slow"]
+      }
+    ],
+    "findings": [
+      {
+        "title": "A late suggestion still breaks the page",
+        "category": "availability",
+        "severity": "critical",
+        "explanation": "Customers can buy without suggestions, but your design treats a late suggestion as a failed request. Many requests fail while the partner is slow.",
+        "evidenceRefs": ["req:shop-works:slow", "answer:without-it"],
+        "affectedComponentIds": ["api", "rec"],
+        "suggestedImprovement": "Let the request continue without this part when the call fails.",
+        "tradeoff": "Some pages will be less complete, so measure how often that happens.",
+        "confidence": "high"
+      }
+    ],
+    "rubricAssessments": [
+      {
+        "rubricItemId": "held-slots",
+        "status": "addressed",
+        "explanation": "You connected the waiting requests to the orders that failed.",
+        "evidenceRefs": ["answer:why-everything"]
+      },
+      {
+        "rubricItemId": "timeout-choice",
+        "status": "partially_addressed",
+        "explanation": "The limit has a reason. Also describe what a much shorter limit would do.",
+        "evidenceRefs": ["answer:time-limit"]
+      },
+      {
+        "rubricItemId": "degrade-on-purpose",
+        "status": "not_addressed",
+        "explanation": "Customers see an error, although they do not need the suggestions.",
+        "evidenceRefs": ["answer:without-it", "req:shop-works:down"]
+      }
+    ],
+    "nextExperiment": "Allow the page to continue without suggestions. Then compare the share of complete pages in the normal and the slow test.",
+    "nextQuestion": "The payment service of your shop becomes slow. Would you use the same solution? Why, or why not?"
+  }
+}

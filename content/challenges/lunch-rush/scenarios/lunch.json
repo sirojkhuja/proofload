@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "lunch",
+  "version": "1.0.0",
+  "title": "Lunch rush",
+  "question": "Do new servers arrive in time?",
+  "run": {
+    "seed": 1,
+    "durationS": 70,
+    "warmupS": 5,
+    "rps": 600,
+    "readRatio": 0.9,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [
+    {
+      "type": "ramp",
+      "multiplier": 6,
+      "atS": 10,
+      "forS": 40
+    }
+  ],
+  "overrides": [],
+  "limitations": [
+    "The times are shorter than in real life, so the test does not take an hour. A real server often needs one to three minutes to start."
+  ]
+}

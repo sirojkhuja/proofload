@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "id": "customer-waits",
+  "title": "The customer waits for the email",
+  "reason": "Each order keeps a place in the service while its email is sent. In a sale, no places are left. A failed email also makes the order fail.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "orders-work",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "orders-work",
+        "scenarioId": "sale"
+      },
+      {
+        "requirementId": "orders-work",
+        "scenarioId": "unreliable"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "sale"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "The customer waits for the email",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 2,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Orders",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "sender",
+        "kind": "worker",
+        "label": "Email sender",
+        "pos": [810, 260],
+        "params": {
+          "instances": 12,
+          "concurrency": 16,
+          "serviceMs": 300
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "sender",
+        "on": "write"
+      }
+    ]
+  }
+}

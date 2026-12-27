@@ -25,13 +25,32 @@ In engineering, a **proof load** is a test load applied to a structure to prove 
 
 A simulator measures the results, and fixed rules decide whether your design passes. If you add your own Anthropic API key, an AI reviewer can also assess your reasoning. It must cite measured evidence, and statements that do not match it are removed.
 
+## Challenges
+
+| Challenge                                                                                                           | What breaks                                |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| [Send an email for every order](https://sirojkhuja.github.io/proofload/challenges/order-emails/)                    | Customers wait for slow work               |
+| [Be ready for the lunch rush](https://sirojkhuja.github.io/proofload/challenges/lunch-rush/)                        | New servers arrive too late                |
+| [Deliver photos to millions of visitors](https://sirojkhuja.github.io/proofload/challenges/photo-sharing/)          | Large files fill the database              |
+| [Protect an API from one noisy client](https://sirojkhuja.github.io/proofload/challenges/rate-limiter/)             | One client takes all the capacity          |
+| [Design a URL shortener](https://sirojkhuja.github.io/proofload/challenges/url-shortener/)                          | A cache hides a database that is too small |
+| [Keep taking bookings when the database crashes](https://sirojkhuja.github.io/proofload/challenges/database-crash/) | A copy exists, but nobody uses it          |
+| [Stay open when a partner is slow](https://sirojkhuja.github.io/proofload/challenges/slow-partner/)                 | Waiting requests block all others          |
+| [Store every message of a chat app](https://sirojkhuja.github.io/proofload/challenges/chat-messages/)               | Replicas do not help with writes           |
+| [Show live scores to every fan](https://sirojkhuja.github.io/proofload/challenges/live-scores/)                     | Everyone asks when a cached page expires   |
+| [Build a news feed](https://sirojkhuja.github.io/proofload/challenges/news-feed/)                                   | The slow work happens at the wrong moment  |
+
+## Playground
+
+In the [playground](https://sirojkhuja.github.io/proofload/playground/), you can draw any system from 16 components, choose the traffic, and break parts of it. Copy a link to share your design: the link contains the whole design, so nothing is stored on a server.
+
 No account is needed. Your work stays in your browser.
 
 In **Test → Your attempts**, choose **Compare attempts** to see two saved results and their complexity points. The table flags differences in challenge or engine version.
 
 ## Project status
 
-Early. There are two complete challenges, a URL shortener and a rate limiter, and more are [planned](ROADMAP.md).
+Early. There are ten complete challenges and a playground. See the [roadmap](ROADMAP.md) for what comes next.
 
 We have **not yet shown** that these reviews help people learn. The [experiment](evals/README.md) to find out is ready to run, and we are looking for reviewers and learners to take part.
 
@@ -51,6 +70,7 @@ pnpm dev
 You can help without writing code:
 
 - [Write a challenge](docs/authoring/README.md). It is a folder of files, and a command checks it for you.
+- Add an example to the playground, in [`content/playground/playground.json`](content/playground/playground.json).
 - [Report a result or explanation](https://github.com/sirojkhuja/proofload/issues/new?template=content.yml) that seems wrong.
 - Review the [evaluation cases](evals/README.md), if you have system design experience.
 

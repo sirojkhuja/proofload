@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { selectComponent, setNumber, step } from './helpers.ts';
+import { setNumber, step } from './helpers.ts';
 
 const nodes = (page: Page) => page.locator('.react-flow__node');
 
@@ -15,7 +15,7 @@ test('a learner builds, breaks and shares their own idea', async ({ page, browse
   await page.goto('');
   await page.getByRole('link', { name: 'Open the playground' }).click();
   await expect(page.getByLabel('Name')).toHaveValue('My first idea');
-  await expect(nodes(page)).toHaveCount(3);
+  await expect(nodes(page)).toHaveCount(4);
   await page.getByLabel('Name').fill('Photo app');
 
   await step(page, 'Build');
@@ -26,7 +26,7 @@ test('a learner builds, breaks and shares their own idea', async ({ page, browse
     .getByLabel('How hits are decided')
     .selectOption({ label: 'A real memory with limited room' });
   await expect(page.getByRole('spinbutton', { name: 'Room for items' })).toBeVisible();
-  await selectComponent(page, 'Service');
+  await page.getByTestId('rf__node-api').click();
   await page.getByLabel('Connect to').selectOption({ label: 'Cache' });
   await page.getByRole('button', { name: /^Cache reads and writes/ }).click();
   await page.getByLabel('Stop waiting after (ms)').fill('50');
@@ -49,7 +49,7 @@ test('a learner builds, breaks and shares their own idea', async ({ page, browse
   const other = await browser.newContext();
   const visitor = await other.newPage();
   await visitor.goto(link);
-  await expect(nodes(visitor)).toHaveCount(4);
+  await expect(nodes(visitor)).toHaveCount(5);
   await expect(visitor.getByText('Photo app')).toBeVisible();
   expect(visitor.url()).not.toContain('#');
   await step(visitor, 'Test');
@@ -64,9 +64,9 @@ test('designs are kept side by side', async ({ page }) => {
   await expect(nodes(page)).toHaveCount(6);
   await step(page, 'Designs');
   await page.getByRole('button', { name: /^First/ }).click();
-  await expect(nodes(page)).toHaveCount(3);
+  await expect(nodes(page)).toHaveCount(4);
   await page.reload();
-  await expect(nodes(page)).toHaveCount(3);
+  await expect(nodes(page)).toHaveCount(4);
   await step(page, 'Designs');
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Delete this design' }).click();
@@ -89,5 +89,5 @@ test('a challenge design can continue in the playground', async ({ page }) => {
 test('a broken link is explained and does not lose work', async ({ page }) => {
   await page.goto('playground/#design=not-a-design');
   await expect(page.getByText(/link did not contain a design/)).toBeVisible();
-  await expect(nodes(page)).toHaveCount(3);
+  await expect(nodes(page)).toHaveCount(4);
 });

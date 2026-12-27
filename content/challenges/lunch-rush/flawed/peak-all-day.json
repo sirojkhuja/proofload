@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "id": "peak-all-day",
+  "title": "Enough servers for the peak, all day",
+  "reason": "Sixteen servers handle lunch easily, but they cost more than the budget and have little to do for the rest of the day.",
+  "expected": {
+    "failedRequirements": [],
+    "failedRules": ["complexity-budget"]
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Enough servers for the peak, all day",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Hungry people",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Order service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 16,
+          "autoscale": "off",
+          "targetUtil": 0.6,
+          "concurrency": 8,
+          "serviceMs": 20,
+          "queueLimit": 100,
+          "maxInstances": 30,
+          "scaleEveryS": 5,
+          "bootS": 5,
+          "warmS": 2,
+          "coldFactor": 2,
+          "scaleDownS": 30
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Restaurants",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 1,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

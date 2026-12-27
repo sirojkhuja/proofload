@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "normal",
+  "version": "1.0.0",
+  "title": "Normal day",
+  "question": "Does the database survive normal traffic?",
+  "run": {
+    "seed": 1,
+    "durationS": 30,
+    "warmupS": 6,
+    "rps": 6000,
+    "readRatio": 0.995,
+    "clientTimeoutMs": 1000,
+    "keys": {
+      "count": 2000,
+      "zipf": 1.2
+    }
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

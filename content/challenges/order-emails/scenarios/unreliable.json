@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "unreliable",
+  "version": "1.0.0",
+  "title": "Unreliable sending",
+  "question": "Do the emails arrive although 5% of the tries fail?",
+  "run": {
+    "seed": 1,
+    "durationS": 30,
+    "warmupS": 4,
+    "rps": 300,
+    "readRatio": 0.2,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [
+    {
+      "kind": "worker",
+      "params": {
+        "errorRate": 0.05
+      }
+    },
+    {
+      "kind": "function",
+      "params": {
+        "errorRate": 0.05
+      }
+    }
+  ],
+  "limitations": ["The simulator counts an email as sent once, even if two workers sent it."]
+}

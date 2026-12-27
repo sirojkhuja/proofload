@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "read-or-write",
+      "title": "Chooses the moment of the work",
+      "strongAnswer": "Compares the number of reads and writes. Explains what the chosen design does on each read and on each write, and what the other choice would cost.",
+      "watchFor": "Naming a pattern, such as fan-out, without explaining why it fits this traffic.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "separate-slow-work",
+      "title": "Keeps slow work away from people",
+      "strongAnswer": "Shows that slow work does not delay people who read or post, for example with a queue or a cache. Supports it with a measurement.",
+      "watchFor": "A person who posts and has to wait until every follower’s list has changed.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "limits",
+      "title": "Knows where the design stops working",
+      "strongAnswer": "Explains that preparing millions of lists for one post takes too long, or that a cache is less useful for feeds that change constantly. Suggests a mix.",
+      "watchFor": "Claiming that one design works for everyone.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

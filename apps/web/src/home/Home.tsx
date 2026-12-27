@@ -43,9 +43,9 @@ export function Home() {
           ))}
         </ul>
         <p>
-          More challenges are on the way. You can{' '}
-          <a href={`${REPO_URL}/blob/main/docs/authoring/README.md`}>write one</a> without changing
-          any code.
+          Is a topic missing? You can{' '}
+          <a href={`${REPO_URL}/blob/main/docs/authoring/README.md`}>write a challenge</a> without
+          changing any code.
         </p>
       </section>
 

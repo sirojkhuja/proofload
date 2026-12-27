@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "normal",
+  "version": "1.0.0",
+  "title": "Normal evening",
+  "question": "Does everything work when nothing is wrong?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 2000,
+    "readRatio": 0.9,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

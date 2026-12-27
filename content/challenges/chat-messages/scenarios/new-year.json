@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "new-year",
+  "version": "1.0.0",
+  "title": "New Year’s Eve",
+  "question": "Does it work when everyone writes at once?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 10000,
+    "readRatio": 0.5,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": ["Some chats are busier than others, but no single chat is extremely busy."]
+}

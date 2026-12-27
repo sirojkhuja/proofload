@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "viral",
+  "version": "1.0.0",
+  "title": "Viral photo",
+  "question": "Does the site survive five times more visitors?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 20000,
+    "readRatio": 0.99,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": [
+    "The CDN answers 90% of reads in every test. A viral photo would often do even better."
+  ]
+}

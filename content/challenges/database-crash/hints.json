@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "What still works?",
+      "text": "Add a read replica and run the crash test. Which requests still fail? Compare that with the share of bookings."
+    },
+    {
+      "title": "Somebody must take over",
+      "text": "A replica can become the new primary. Look at the settings of the database."
+    },
+    {
+      "title": "The seconds in between",
+      "text": "The switch takes 3 seconds. Bookings fail in that time, but that is a small part of the evening. Is it small enough for the target?"
+    },
+    {
+      "title": "Can a booking wait?",
+      "text": "With a queue, the service can accept a booking although the database is not there. Then a worker stores it a few seconds later."
+    }
+  ]
+}

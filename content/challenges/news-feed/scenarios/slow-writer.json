@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "id": "slow-writer",
+  "version": "1.0.0",
+  "title": "Slow feed writers",
+  "question": "Who notices when adding posts to the feeds takes three times longer?",
+  "run": {
+    "seed": 1,
+    "durationS": 30,
+    "warmupS": 4,
+    "rps": 3000,
+    "readRatio": 0.95,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [
+    {
+      "type": "slow",
+      "targetKind": "worker",
+      "multiplier": 3,
+      "atS": 8,
+      "forS": 6
+    }
+  ],
+  "overrides": [],
+  "limitations": ["Without feed writers in the design, this is the same as a normal day."]
+}

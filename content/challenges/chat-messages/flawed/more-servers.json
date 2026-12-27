@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "id": "more-servers",
+  "title": "More servers, same database",
+  "reason": "The service was only waiting for the database. More instances send even more work to it.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "messages-work",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "messages-work",
+        "scenarioId": "new-year"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "new-year"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "More servers, same database",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "People",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Chat service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 18,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Messages",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 8
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

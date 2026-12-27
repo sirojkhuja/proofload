@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "version": "1.0.0",
+  "items": [
+    {
+      "id": "stampede",
+      "title": "Explains the rush",
+      "strongAnswer": "Explains that all requests that arrive while a page is being calculated miss the cache, so one expired page causes many equal queries.",
+      "watchFor": "Saying only that the hit rate is too low or that the cache is too small.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "one-does-the-work",
+      "title": "Lets one request work for all",
+      "strongAnswer": "Explains that one request fetches the page while the others wait for its result, and that this needs a cache that reads the database itself.",
+      "watchFor": "Adding randomness to the expiry only. That separates different pages, but one popular page still causes a rush.",
+      "evidence": ["simulation", "structure", "answer"]
+    },
+    {
+      "id": "tradeoffs",
+      "title": "Weighs the alternatives",
+      "strongAnswer": "Compares the cost of more database copies with the dependence on the cache, and names a risk of each.",
+      "watchFor": "Presenting one solution as the only possible one.",
+      "evidence": ["structure", "answer"]
+    }
+  ]
+}

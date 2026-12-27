@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "id": "many-servers",
+  "title": "Many servers instead of a CDN",
+  "reason": "Even 20 instances cannot hold all the visitors who wait for a photo, and the design costs more than the budget allows.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "photos-load",
+        "scenarioId": "viral"
+      },
+      {
+        "requirementId": "fast-responses",
+        "scenarioId": "viral"
+      }
+    ],
+    "failedRules": ["complexity-budget"]
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "Many servers instead of a CDN",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Visitors",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Photo service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 20,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "store",
+        "kind": "object_storage",
+        "label": "Photo storage",
+        "pos": [810, 130],
+        "params": {
+          "getMs": 40,
+          "putMs": 80,
+          "concurrency": 2000
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "store"
+      }
+    ]
+  }
+}

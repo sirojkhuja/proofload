@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "morning",
+  "version": "1.0.0",
+  "title": "Quiet morning",
+  "question": "Does it work with few people?",
+  "run": {
+    "seed": 1,
+    "durationS": 20,
+    "warmupS": 4,
+    "rps": 600,
+    "readRatio": 0.9,
+    "clientTimeoutMs": 1000
+  },
+  "faults": [],
+  "overrides": [],
+  "limitations": []
+}

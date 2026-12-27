@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "hints": [
+    {
+      "title": "What does the customer need?",
+      "text": "The customer has to know that the order is saved. Does the customer have to wait for the email?"
+    },
+    {
+      "title": "Put jobs in line",
+      "text": "Let the order service send jobs to a queue, and let the email sender take them from there. Only new orders need an email, so the connection can carry writes only."
+    },
+    {
+      "title": "Emails that fail",
+      "text": "About 5% of the tries fail in one of the tests. Look at the setting of the queue that decides what happens then."
+    },
+    {
+      "title": "Enough senders",
+      "text": "On a normal day, 240 emails per second arrive, and each takes 0.3 s. So about 72 emails are being sent at any moment. A sale needs more, or the line gets long."
+    }
+  ]
+}

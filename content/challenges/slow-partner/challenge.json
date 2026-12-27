@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 1,
+  "id": "slow-partner",
+  "version": "1.0.0",
+  "title": "Stay open when a partner is slow",
+  "summary": "Every product page also shows suggestions from another company. When their service becomes slow, your whole shop stops.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 30,
+  "topics": ["Timeouts", "Fallbacks", "Failure isolation"],
+  "learningObjectives": [
+    "See how one slow service can stop every service that waits for it.",
+    "Choose a time limit from measurements.",
+    "Decide which parts of an answer users can do without."
+  ],
+  "brief": [
+    "An online shop shows “You may also like” on every product page. The suggestions come from a service that another company runs.",
+    "Sometimes that service becomes 50 times slower, or does not answer at all. Customers do not need suggestions to buy something."
+  ],
+  "requirements": {
+    "functional": [
+      "Customers can see products and place orders.",
+      "Product pages show suggestions when they are available.",
+      "The shop works without suggestions."
+    ],
+    "nonFunctional": [
+      {
+        "id": "shop-works",
+        "label": "The shop answers",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99.5,
+        "scenarios": ["normal", "slow", "down"]
+      },
+      {
+        "id": "complete-pages",
+        "label": "On a normal day, pages include suggestions",
+        "metric": "full_answer_rate",
+        "operator": "gte",
+        "value": 99,
+        "scenarios": ["normal"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Users get a quick answer",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 300,
+        "scenarios": ["normal", "slow", "down"]
+      }
+    ],
+    "budgetPoints": 16
+  },
+  "traffic": {
+    "averageReadRps": 900,
+    "averageWriteRps": 100,
+    "description": "1,000 requests per second. 900 open a product page, and 100 place an order."
+  },
+  "assumptions": [
+    "One service instance handles 32 requests at a time. A request that waits for suggestions keeps its place.",
+    "The suggestions normally take 40 ms on average, but some take much longer.",
+    "The shop asks the database first, and then asks for the suggestions.",
+    "A circuit breaker stops all calls for 5 seconds when half of the recent calls failed.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "Making the partner faster",
+    "Storing old suggestions yourself",
+    "What the page looks like without suggestions"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 1,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Holds a slot while it waits for other components.",
+      "maxCount": 1,
+      "given": {
+        "concurrency": 32,
+        "serviceMs": 5
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 32 requests at once.",
+          "min": 1,
+          "max": 20,
+          "initial": 4
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "description": "Stores the products and orders.",
+      "maxCount": 1,
+      "given": {
+        "replicas": 0,
+        "connections": 20,
+        "readMs": 3,
+        "writeMs": 10
+      },
+      "cost": {
+        "base": 4
+      }
+    },
+    {
+      "kind": "custom",
+      "label": "Suggestions",
+      "description": "The service of the other company. You cannot change it.",
+      "maxCount": 1,
+      "given": {
+        "instances": 3,
+        "concurrency": 32,
+        "serviceMs": 40
+      },
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "circuit_breaker",
+      "label": "Circuit breaker",
+      "description": "Stops calling a component that keeps failing, and tries again after a while.",
+      "maxCount": 1,
+      "given": {
+        "failureRatio": 0.5,
+        "minCalls": 20,
+        "openMs": 5000
+      },
+      "cost": {
+        "base": 2
+      }
+    }
+  ],
+  "connectionSettings": ["timeoutMs", "retries", "fallback"],
+  "prediction": {
+    "prompt": "The suggestions become very slow. You have 4 service instances and change it to 11. What happens?",
+    "options": [
+      {
+        "id": "better",
+        "label": "The shop works, because it has more capacity"
+      },
+      {
+        "id": "same",
+        "label": "Nothing changes"
+      },
+      {
+        "id": "worse",
+        "label": "Most requests still fail, maybe even more"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "why-everything",
+      "prompt": "Why did orders fail too, although an order does not need suggestions? Use a number from your test.",
+      "help": "Look at how many requests were waiting in the shop service.",
+      "rubricItemIds": ["held-slots"]
+    },
+    {
+      "id": "time-limit",
+      "prompt": "How did you choose your time limit? What happens if it is much shorter or much longer?",
+      "rubricItemIds": ["timeout-choice"]
+    },
+    {
+      "id": "without-it",
+      "prompt": "What does a customer see while the suggestions are not available? Which other parts of a shop could you treat like this, and which not?",
+      "rubricItemIds": ["degrade-on-purpose"]
+    }
+  ],
+  "scenarios": ["normal", "slow", "down"],
+  "solutions": ["time-limit", "circuit-breaker"],
+  "flawed": [
+    "wait-forever",
+    "more-servers",
+    "limit-without-fallback",
+    "limit-too-short",
+    "many-retries"
+  ],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My shop",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Customers",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Shop service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Products",
+        "pos": [810, 0],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10
+        }
+      },
+      {
+        "id": "rec",
+        "kind": "custom",
+        "label": "Suggestions",
+        "pos": [810, 260],
+        "params": {
+          "instances": 3,
+          "concurrency": 32,
+          "serviceMs": 40
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      },
+      {
+        "from": "api",
+        "to": "rec",
+        "on": "read"
+      }
+    ]
+  }
+}

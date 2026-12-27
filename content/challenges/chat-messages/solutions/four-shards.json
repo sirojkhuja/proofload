@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "four-shards",
+  "title": "A database with four shards",
+  "role": "reference",
+  "summary": "The chats are divided over four shards, so each one stores a quarter of the messages.",
+  "explanation": [
+    "One database can store about 2,500 messages per second. Four shards together can store about 10,000, and 5,000 arrive at the peak.",
+    "The reads need capacity too, so two shards would not be enough."
+  ],
+  "preferWhen": [
+    "A message must be stored before the sender sees that it was sent.",
+    "You can choose a good key, such as the chat."
+  ],
+  "tradeoffs": [
+    "A request that needs many chats has to ask several shards.",
+    "Adding shards later means moving data."
+  ],
+  "notModelled": ["Moving chats between shards while the app is running."],
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "A database with four shards",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "People",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Chat service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 8,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "db",
+        "kind": "sharded_db",
+        "label": "Messages",
+        "pos": [810, 130],
+        "params": {
+          "shards": 4,
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 8
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

@@ -14,3 +14,4 @@ Short records of decisions that are hard to reverse. Copy the format of an exist
 | [ADR-008](008-challenges-as-files.md)  | Keep challenges as validated files under MIT         |
 | [ADR-009](009-local-storage.md)        | Save work in IndexedDB                               |
 | [ADR-010](010-pass-or-fail.md)         | Decide pass or fail with rules and measurements only |
+| [ADR-011](011-share-links.md)          | Put shared playground designs in the link itself     |

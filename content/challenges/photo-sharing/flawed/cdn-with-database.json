@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "id": "cdn-with-database",
+  "title": "A CDN, but photos stay in the database",
+  "reason": "The CDN removes 90% of the reads, but the uploads and the remaining reads are still too much for the database.",
+  "expected": {
+    "failedRequirements": [
+      {
+        "requirementId": "photos-load",
+        "scenarioId": "normal"
+      },
+      {
+        "requirementId": "photos-load",
+        "scenarioId": "viral"
+      }
+    ],
+    "failedRules": []
+  },
+  "design": {
+    "schema": "loadsketch/design@1",
+    "name": "A CDN, but photos stay in the database",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Visitors",
+        "pos": [0, 130]
+      },
+      {
+        "id": "cdn",
+        "kind": "cdn",
+        "label": "CDN",
+        "pos": [270, 130],
+        "params": {
+          "hitRatio": 0.9
+        }
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [540, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Photo service",
+        "pos": [810, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 3
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Database",
+        "pos": [1080, 130],
+        "params": {
+          "replicas": 0,
+          "connections": 20,
+          "readMs": 40,
+          "writeMs": 80
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "cdn"
+      },
+      {
+        "from": "cdn",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}

@@ -44,7 +44,16 @@ Do not guess results. Run `--verbose` and use what the simulator measured.
 - With several groups of users, `run.mix` gives each group its share of the traffic, and a target can name one group with `client`.
 - `onlyWith` skips a scenario for designs without that component. A design with no cache cannot lose one.
 - `overrides` change settings for one test, such as starting with an empty cache.
+- `ramp` lets traffic grow evenly and stay high, and `spike` raises it at once for a while.
 - Put anything the test simplifies in `limitations`. Learners see it next to the results.
+
+## Settings and rules
+
+- `editable` settings are whole numbers. For a share, such as a target load, set `percent: true`: the learner sees 40 and the design stores 0.4.
+- `when` shows a setting only while a choice has a certain value.
+- `connectionSettings` lets learners set a time limit (`timeoutMs`), retries and a `fallback` on connections. Without it, they cannot.
+- Targets for background jobs (`job_finish_rate`, `job_delay_p95_ms`) apply only to designs with a queue.
+- If a design has several stores, each one that is read must also be written. This stops designs that read from a store nobody fills.
 
 ## Rubric
 
@@ -64,6 +73,10 @@ Errors name the file and the exact place:
 scenarios/cache-down.json#/faults/0/targetKind: "cache" is not available in this challenge
 flawed/cache-only.json#/expected: also failed: requirement success-peak in peak
 ```
+
+## Playground examples
+
+The playground’s components and starting examples are in `content/playground/playground.json`. Unit tests check that every component can be simulated and that every example works under its normal traffic.
 
 ## Before you open a pull request
 

@@ -1,0 +1,317 @@
+{
+  "schemaVersion": 1,
+  "id": "database-crash",
+  "version": "1.0.0",
+  "title": "Keep taking bookings when the database crashes",
+  "summary": "The main copy of the database will stop for 20 seconds. Guests should hardly notice.",
+  "difficulty": "intermediate",
+  "estimatedMinutes": 25,
+  "topics": ["Failover", "Replication", "Availability"],
+  "learningObjectives": [
+    "See the difference between having a copy and using it.",
+    "Explain what happens to writes while a new primary is chosen.",
+    "Decide which requests can wait and which cannot."
+  ],
+  "brief": [
+    "Guests search for hotel rooms and book them. All bookings are in one database.",
+    "Tonight, the main copy of that database will crash in the middle of the evening. Nobody will be awake to repair it, and it needs 20 seconds to start again."
+  ],
+  "requirements": {
+    "functional": [
+      "Guests can search for rooms.",
+      "Guests can book a room.",
+      "A confirmed booking is never lost."
+    ],
+    "nonFunctional": [
+      {
+        "id": "booking-works",
+        "label": "Guests can search and book",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99,
+        "scenarios": ["crash"]
+      },
+      {
+        "id": "normal-works",
+        "label": "Everything works on a normal evening",
+        "metric": "success_rate",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["normal"]
+      },
+      {
+        "id": "fast-responses",
+        "label": "Users get a quick answer",
+        "metric": "p95_latency_ms",
+        "operator": "lte",
+        "value": 150,
+        "scenarios": ["normal", "crash"]
+      },
+      {
+        "id": "nothing-lost",
+        "label": "No confirmed booking disappears",
+        "metric": "lost_writes",
+        "operator": "lte",
+        "value": 0,
+        "scenarios": ["crash"]
+      },
+      {
+        "id": "bookings-stored",
+        "label": "Waiting bookings are stored",
+        "metric": "job_finish_rate",
+        "operator": "gte",
+        "value": 99.9,
+        "scenarios": ["normal", "crash"]
+      }
+    ],
+    "budgetPoints": 19
+  },
+  "traffic": {
+    "averageReadRps": 1800,
+    "averageWriteRps": 200,
+    "description": "2,000 requests per second. 1,800 are searches, and 200 are bookings."
+  },
+  "assumptions": [
+    "One service instance handles 32 requests at a time and spends 5 ms of its own time on each.",
+    "Each copy of the database handles 20 queries at a time. A read takes 3 ms and a write takes 10 ms.",
+    "With automatic failover, a replica becomes the new primary 3 seconds after a crash.",
+    "The replicas receive each change almost at once. In a real system, the last few changes before a crash can be lost.",
+    "Points measure complexity, not money."
+  ],
+  "outOfScope": [
+    "A crash of a whole data centre",
+    "Two guests who book the last room at the same moment",
+    "Backups",
+    "Repairing the crashed copy"
+  ],
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 1,
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "description": "Spreads requests across service instances and skips broken ones.",
+      "maxCount": 2,
+      "cost": {
+        "base": 1
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "description": "Runs your code. Holds a slot while it waits for the database.",
+      "maxCount": 2,
+      "given": {
+        "concurrency": 32,
+        "serviceMs": 5
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 32 requests at once.",
+          "min": 1,
+          "max": 12,
+          "initial": 4
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "description": "One primary takes the writes. Replicas are copies that serve reads.",
+      "maxCount": 1,
+      "given": {
+        "connections": 20,
+        "readMs": 3,
+        "writeMs": 10,
+        "failoverS": 3
+      },
+      "editable": [
+        {
+          "param": "replicas",
+          "label": "Read replicas",
+          "help": "Extra copies that serve reads. All writes go to the primary.",
+          "min": 0,
+          "max": 3
+        }
+      ],
+      "choices": [
+        {
+          "param": "failover",
+          "label": "If the primary fails",
+          "help": "A replica can take over, but only if there is one.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Wait until it is back"
+            },
+            {
+              "value": "auto",
+              "label": "Promote a replica"
+            }
+          ],
+          "initial": "off"
+        }
+      ],
+      "cost": {
+        "base": 4,
+        "per": {
+          "replicas": 3
+        }
+      }
+    },
+    {
+      "kind": "queue",
+      "label": "Queue",
+      "description": "Accepts bookings at once and holds them until they can be stored.",
+      "maxCount": 1,
+      "given": {
+        "maxDepth": 100000,
+        "delivery": "at_least_once",
+        "visibilityTimeoutMs": 2000,
+        "maxReceives": 0
+      },
+      "cost": {
+        "base": 2
+      }
+    },
+    {
+      "kind": "worker",
+      "label": "Worker",
+      "description": "Takes bookings from the queue and stores them.",
+      "maxCount": 1,
+      "given": {
+        "concurrency": 16,
+        "serviceMs": 1
+      },
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. Each handles 16 bookings at once.",
+          "min": 1,
+          "max": 6,
+          "initial": 2
+        }
+      ],
+      "cost": {
+        "base": 0,
+        "per": {
+          "instances": 1
+        }
+      }
+    }
+  ],
+  "prediction": {
+    "prompt": "You add two read replicas and change nothing else. The primary crashes. What happens?",
+    "options": [
+      {
+        "id": "works",
+        "label": "Everything works, because there are two more copies"
+      },
+      {
+        "id": "reads",
+        "label": "Searching works, but booking does not"
+      },
+      {
+        "id": "fail",
+        "label": "Nothing works"
+      },
+      {
+        "id": "unsure",
+        "label": "I am not sure yet"
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "copies",
+      "prompt": "Why is a read replica alone not enough? Use a number from your test.",
+      "rubricItemIds": ["copy-is-not-failover"]
+    },
+    {
+      "id": "gap",
+      "prompt": "What happens to a guest who books a room in the seconds after the crash?",
+      "rubricItemIds": ["failover-gap"]
+    },
+    {
+      "id": "tradeoff",
+      "prompt": "What did you accept to survive the crash? Think about cost, delay and the last changes before the crash.",
+      "rubricItemIds": ["tradeoffs"]
+    }
+  ],
+  "scenarios": ["normal", "crash"],
+  "solutions": ["automatic-failover", "queue-the-bookings"],
+  "flawed": ["one-copy", "copy-without-failover", "failover-without-copy", "more-servers"],
+  "start": {
+    "schema": "loadsketch/design@1",
+    "name": "My booking site",
+    "nodes": [
+      {
+        "id": "users",
+        "kind": "client",
+        "label": "Guests",
+        "pos": [0, 130]
+      },
+      {
+        "id": "lb",
+        "kind": "load_balancer",
+        "label": "Load balancer",
+        "pos": [270, 130]
+      },
+      {
+        "id": "api",
+        "kind": "service",
+        "label": "Booking service",
+        "pos": [540, 130],
+        "params": {
+          "instances": 4,
+          "concurrency": 32,
+          "serviceMs": 5
+        }
+      },
+      {
+        "id": "db",
+        "kind": "database",
+        "label": "Bookings",
+        "pos": [810, 130],
+        "params": {
+          "replicas": 0,
+          "failover": "off",
+          "connections": 20,
+          "readMs": 3,
+          "writeMs": 10,
+          "failoverS": 3
+        }
+      }
+    ],
+    "edges": [
+      {
+        "from": "users",
+        "to": "lb"
+      },
+      {
+        "from": "lb",
+        "to": "api"
+      },
+      {
+        "from": "api",
+        "to": "db"
+      }
+    ]
+  }
+}
