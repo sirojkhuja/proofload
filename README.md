@@ -50,6 +50,10 @@ In the [playground](https://sirojkhuja.github.io/proofload/playground/), you can
 
 No account is needed. Your work stays in your browser.
 
+## Languages
+
+[English](https://sirojkhuja.github.io/proofload/), [Русский](https://sirojkhuja.github.io/proofload/ru/) and [Oʻzbekcha](https://sirojkhuja.github.io/proofload/uz/). AI wrote the Russian and Uzbek texts, and native speakers have not reviewed them yet. You can [add your language](docs/translating/README.md) without changing any code.
+
 In **Test → Your attempts**, choose **Compare attempts** to see two saved results and their complexity points. The table flags differences in challenge or engine version.
 
 ## Project status
@@ -74,6 +78,7 @@ pnpm dev
 You can help without writing code:
 
 - [Write a challenge](docs/authoring/README.md). It is a folder of files, and a command checks it for you.
+- [Add your language](docs/translating/README.md) or improve a translation. One command creates the files.
 - Add an example to the playground, in [`content/playground/playground.json`](content/playground/playground.json).
 - [Report a result or explanation](https://github.com/sirojkhuja/proofload/issues/new?template=content.yml) that seems wrong.
 - Review the [evaluation cases](evals/README.md), if you have system design experience.

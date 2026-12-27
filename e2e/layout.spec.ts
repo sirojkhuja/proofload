@@ -1,20 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
-import { CHALLENGE, answerQuestions, runTests, step } from './helpers.ts';
-
-async function check(page: Page, where: string) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-    .analyze();
-  const summary = violations.map(
-    (v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`,
-  );
-  expect(summary, `accessibility on ${where}`).toEqual([]);
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-  );
-  expect(overflow, `sideways scroll on ${where}`).toBeLessThanOrEqual(0);
-}
+import { expect, test } from '@playwright/test';
+import { CHALLENGE, answerQuestions, check, runTests, step } from './helpers.ts';
 
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`every screen is accessible and fits, ${colorScheme}`, async ({ page }, info) => {

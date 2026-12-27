@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { t } from '../app/language.ts';
 
 /** One drawing per component kind. All share a 24 by 24 grid and the same stroke. */
 const KIND_ICONS: Record<string, ReactNode> = {
@@ -37,10 +38,10 @@ export function KindIcon({ kind, size = 20 }: { kind: string; size?: number }) {
 }
 
 const STATUS = {
-  pass: { path: 'M5 12.5l4.5 4.5L19 7.5', label: 'Passed' },
-  fail: { path: 'M6 6l12 12M18 6L6 18', label: 'Failed' },
-  warn: { path: 'M12 5v9M12 18.5v.5', label: 'Advice' },
-  none: { path: 'M6 12h12', label: 'Not tested' },
+  pass: { path: 'M5 12.5l4.5 4.5L19 7.5', label: t('Passed') },
+  fail: { path: 'M6 6l12 12M18 6L6 18', label: t('Failed') },
+  warn: { path: 'M12 5v9M12 18.5v.5', label: t('Advice') },
+  none: { path: 'M6 12h12', label: t('Not tested') },
 } as const;
 
 /** Shape and text carry the meaning. Colour only supports it. */

@@ -100,3 +100,17 @@ export function trafficScenarios(traffic: Traffic, design: Architecture): Scenar
   }
   return scenarios;
 }
+
+/** What `trafficScenarios` can say, with placeholders. Translations use these as their keys. */
+export const TRAFFIC_MESSAGES: string[] = [
+  'Normal traffic',
+  'Does it work when nothing is wrong?',
+  'Traffic peak',
+  'Does it survive {times} times more traffic?',
+  'Slow: {name}',
+  'What happens when {name} is {times} times slower?',
+  'One instance down: {name}',
+  'What happens when one instance of {name} stops?',
+  'Failure: {name}',
+  'What happens while {name} does not work?',
+];

@@ -6,6 +6,7 @@ import {
   type EdgeProps,
 } from '@xyflow/react';
 import type { Frame } from '@proofload/domain';
+import { t } from '../app/language.ts';
 
 export type FlowEdgeType = Edge<
   { live?: Frame['connections'][string]; carries: 'all' | 'read' | 'write' },
@@ -51,10 +52,11 @@ export function FlowEdge(props: EdgeProps<FlowEdgeType>) {
             className={failed > 0 ? 'edge-label failed' : 'edge-label'}
             style={{ transform: `translate(-50%, -100%) translate(${labelX}px, ${labelY - 10}px)` }}
           >
-            {data?.carries !== 'all' && <span>{data?.carries}s only</span>}
-            {live && <span>{Math.round(live.rps).toLocaleString('en-US')}/s</span>}
+            {data?.carries === 'read' && <span>{t('reads only')}</span>}
+            {data?.carries === 'write' && <span>{t('writes only')}</span>}
+            {live && <span>{t('{n}/s', { n: Math.round(live.rps) })}</span>}
             {live && failed > 0 && (
-              <span>{Math.max(1, Math.round(live.failShare * 100))}% fail</span>
+              <span>{t('{n}% fail', { n: Math.max(1, Math.round(live.failShare * 100)) })}</span>
             )}
           </div>
         </EdgeLabelRenderer>

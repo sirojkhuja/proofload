@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
-import {
-  METRICS,
-  componentName,
-  formatMetric,
-  type Frame,
-  type SimulationEvidence,
-} from '@proofload/domain';
+import { METRICS, type Frame, type SimulationEvidence } from '@proofload/domain';
 import type { RequirementResult } from '@proofload/evaluator';
+import { current, message, nameOf, number, showMetric, t } from '../app/language.ts';
 import { StatusIcon } from '../ui/icons.tsx';
 import { AttemptComparison } from './AttemptComparison.tsx';
+import { limit } from './Brief.tsx';
 import { isStale, useWorkspace } from './workspace.ts';
 
 const iconFor = (s: RequirementResult['status']) => (s === 'pass' || s === 'fail' ? s : 'none');
@@ -31,19 +27,21 @@ export function Test() {
   const stale = useWorkspace(isStale);
   return (
     <>
-      <h2>Test your design</h2>
+      <h2>{t('Test your design')}</h2>
       <RunControls />
       {result ? (
         <>
           <Verdict />
           {stale && (
-            <p className="notice">These results are for an earlier version of your design.</p>
+            <p className="notice">
+              {t('These results are for an earlier version of your design.')}
+            </p>
           )}
           {pack.scenarios.map((s) => (
             <ScenarioResult key={s.id} id={s.id} />
           ))}
           <button type="button" className="primary" onClick={() => setStep('explain')}>
-            Explain your design
+            {t('Explain your design')}
           </button>
           <RunDetails runs={result.runs} />
         </>
@@ -72,19 +70,19 @@ export function RunControls() {
     <>
       {running ? (
         <div className="running">
-          <label htmlFor="run-progress">Running the tests…</label>
+          <label htmlFor="run-progress">{t('Running the tests…')}</label>
           <progress id="run-progress" value={running.share} max={1} />
           <button type="button" onClick={cancel}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       ) : (
         <button type="button" className="primary" onClick={() => void run()}>
-          {again ? 'Run the tests again' : 'Run the tests'}
+          {again ? t('Run the tests again') : t('Run the tests')}
         </button>
       )}
       <p role="alert" className="error">
-        {error}
+        {error && message(error)}
       </p>
     </>
   );
@@ -100,17 +98,19 @@ export function Verdict() {
     <div className={outcome.passed ? 'verdict-box passed' : 'verdict-box failed'} role="status">
       <strong>
         {outcome.passed
-          ? 'Your design meets every target'
-          : 'Your design does not meet every target yet'}
+          ? t('Your design meets every target')
+          : t('Your design does not meet every target yet')}
       </strong>
       {failed > 0 && (
         <span>
-          {failed} of {outcome.requirements.filter((r) => r.status !== 'not_applicable').length}{' '}
-          measurements missed.
+          {t('{n} of {total} measurements missed.', {
+            n: failed,
+            total: outcome.requirements.filter((r) => r.status !== 'not_applicable').length,
+          })}
         </span>
       )}
       {blocked.map((r) => (
-        <span key={r.ruleId}>{r.message}</span>
+        <span key={r.ruleId}>{message(r.message)}</span>
       ))}
     </div>
   );
@@ -130,8 +130,12 @@ export function ScenarioResult({ id }: { id: string }) {
   if (!run) {
     return (
       <section className="scenario">
-        <h3>{scenario.title}</h3>
-        <p className="small">Not needed: your design has no {scenario.onlyWith}.</p>
+        <h3>{message(scenario.title)}</h3>
+        <p className="small">
+          {scenario.onlyWith === 'cache'
+            ? t('Not needed: your design has no cache.')
+            : t('Not needed: your design does not have the component that this test is about.')}
+        </p>
       </section>
     );
   }
@@ -142,15 +146,15 @@ export function ScenarioResult({ id }: { id: string }) {
   const showing = playback?.scenarioId === id;
   return (
     <section className={showing ? 'scenario showing' : 'scenario'}>
-      <h3>{scenario.title}</h3>
+      <h3>{message(scenario.title)}</h3>
       {free && (
         <dl className="numbers">
           {run.systemMetrics
             .filter((m) => HEADLINES.has(m.key))
             .map((m) => (
               <div key={m.key}>
-                <dt>{METRICS[m.key].label}</dt>
-                <dd>{formatMetric(m)}</dd>
+                <dt>{t(METRICS[m.key].label)}</dt>
+                <dd>{showMetric(m)}</dd>
               </div>
             ))}
         </dl>
@@ -160,42 +164,45 @@ export function ScenarioResult({ id }: { id: string }) {
           <li key={r.requirementId} className="row">
             <StatusIcon status={iconFor(r.status)} />
             <span>
-              {METRICS[r.target.metric].label}:{' '}
+              {t(METRICS[r.target.metric].label)}:{' '}
               <strong>
                 {r.actual === undefined
-                  ? 'nothing to measure'
-                  : formatMetric({ key: r.target.metric, value: r.actual })}
+                  ? t('nothing to measure')
+                  : showMetric({ key: r.target.metric, value: r.actual })}
               </strong>{' '}
               <span className="small">
-                (target: {r.target.operator === 'lte' ? 'at most' : 'at least'}{' '}
-                {formatMetric({ key: r.target.metric, value: r.target.value })})
+                {t('(target: {limit})', {
+                  limit: limit(r.target.operator, r.target.metric, r.target.value),
+                })}
               </span>
             </span>
           </li>
         ))}
       </ul>
-      {failed && reason && <p>{reason.message}</p>}
+      {failed && reason && <p>{message(reason.message)}</p>}
       {!stale && !showing && (
         <button
           type="button"
           onClick={() => setPlayback({ scenarioId: id, frame: run.frames.length - 1 })}
           disabled={run.frames.length === 0}
         >
-          Show on the diagram
+          {t('Show on the diagram')}
         </button>
       )}
       <details>
-        <summary>All measurements</summary>
+        <summary>{t('All measurements')}</summary>
         <table>
-          <caption className="visually-hidden">Measurements for {scenario.title}</caption>
+          <caption className="visually-hidden">
+            {t('Measurements for {scenario}', { scenario: message(scenario.title) })}
+          </caption>
           <tbody>
             {run.systemMetrics.map((m) => (
               <tr key={m.key}>
                 <th scope="row">
-                  {METRICS[m.key].label}
-                  <span className="small">{METRICS[m.key].definition}</span>
+                  {t(METRICS[m.key].label)}
+                  <span className="small">{t(METRICS[m.key].definition)}</span>
                 </th>
-                <td>{formatMetric(m)}</td>
+                <td>{showMetric(m)}</td>
               </tr>
             ))}
             {run.componentMetrics.flatMap((c) =>
@@ -204,10 +211,11 @@ export function ScenarioResult({ id }: { id: string }) {
                 return (
                   <tr key={`${c.componentId}-${m.key}`}>
                     <th scope="row">
-                      {node ? componentName(node) : c.name}, {METRICS[m.key].label.toLowerCase()}
-                      <span className="small">{METRICS[m.key].definition}</span>
+                      {node ? nameOf(node) : t(c.name)},{' '}
+                      {t(METRICS[m.key].label).toLocaleLowerCase()}
+                      <span className="small">{t(METRICS[m.key].definition)}</span>
                     </th>
-                    <td>{formatMetric(m)}</td>
+                    <td>{showMetric(m)}</td>
                   </tr>
                 );
               }),
@@ -216,7 +224,7 @@ export function ScenarioResult({ id }: { id: string }) {
         </table>
         <ul className="small">
           {[...run.assumptions, ...run.limitations].map((l) => (
-            <li key={l}>{l}</li>
+            <li key={l}>{message(l)}</li>
           ))}
         </ul>
       </details>
@@ -229,10 +237,13 @@ export function RunDetails({ runs }: { runs: SimulationEvidence[] }) {
   if (!first) return null;
   return (
     <details className="small">
-      <summary>How to reproduce this result</summary>
+      <summary>{t('How to reproduce this result')}</summary>
       <p>
-        Engine {first.engineVersion}. Design {first.designHash}. Seeds and scenario versions:{' '}
-        {runs.map((r) => `${r.scenarioId} ${r.scenarioVersion} (seed ${r.seed})`).join(', ')}.
+        {t('Engine {engine}. Design {design}. Scenario versions and seeds: {scenarios}.', {
+          engine: first.engineVersion,
+          design: first.designHash,
+          scenarios: runs.map((r) => `${r.scenarioId} ${r.scenarioVersion} (${r.seed})`).join(', '),
+        })}
       </p>
     </details>
   );
@@ -246,20 +257,20 @@ function Attempts() {
   const main = pack.challenge.requirements.nonFunctional.filter((r) => r.metric === 'success_rate');
   return (
     <section>
-      <h3>Your attempts</h3>
+      <h3>{t('Your attempts')}</h3>
       <ol className="attempts" reversed>
         {attempts.slice(0, 8).map((a) => (
           <li key={a.id}>
             <div className="row">
               <StatusIcon status={a.outcome.passed ? 'pass' : 'fail'} />
               <span>
-                {new Date(a.createdAt).toLocaleTimeString([], {
+                {new Date(a.createdAt).toLocaleTimeString(current.info.locale, {
                   hour: '2-digit',
                   minute: '2-digit',
                 })}
                 <span className="small">
                   {' '}
-                  Success:{' '}
+                  {t('Success:')}{' '}
                   {a.outcome.requirements
                     .filter(
                       (r) => main.some((m) => m.id === r.requirementId) && r.actual !== undefined,
@@ -267,14 +278,14 @@ function Attempts() {
                     .map((r) => {
                       const title = pack.scenarios
                         .find((s) => s.id === r.scenarioId)
-                        ?.title.toLowerCase();
-                      return `${title} ${formatMetric({ key: 'success_rate', value: r.actual! })}`;
+                        ?.title.toLocaleLowerCase();
+                      return `${title} ${showMetric({ key: 'success_rate', value: r.actual! })}`;
                     })
                     .join(', ')}
                 </span>
               </span>
               <button type="button" className="link" onClick={() => replace(a.document.design)}>
-                Restore
+                {t('Restore')}
               </button>
             </div>
           </li>
@@ -321,15 +332,20 @@ export function Playback() {
     frames
       .map((f, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${(H - (value(f) / top) * H).toFixed(1)}`)
       .join('');
-  const rate = (n: number) => Math.round(n).toLocaleString('en-US');
+  const rate = (n: number) => number(n, 0);
   return (
     <div className="playback">
       <div className="playback-text">
-        <strong>{title}</strong>
+        <strong>{title && message(title)}</strong>
         <span>
-          Second {Math.round(now.t)}: {rate(now.offeredRps)} requests sent, {rate(now.okRps)}{' '}
-          succeeded
-          {now.failedRps >= 1 && <b className="bad">, {rate(now.failedRps)} failed</b>}
+          {t('Second {second}: {sent} requests sent, {ok} succeeded', {
+            second: Math.round(now.t),
+            sent: rate(now.offeredRps),
+            ok: rate(now.okRps),
+          })}
+          {now.failedRps >= 1 && (
+            <b className="bad">, {t('{n} failed', { n: rate(now.failedRps) })}</b>
+          )}
         </span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -345,11 +361,11 @@ export function Playback() {
             setPlaying(!playing);
           }}
         >
-          {playing ? 'Pause' : 'Play'}
+          {playing ? t('Pause') : t('Play')}
         </button>
         <input
           type="range"
-          aria-label="Second of the test"
+          aria-label={t('Second of the test')}
           min={0}
           max={last}
           value={frame}

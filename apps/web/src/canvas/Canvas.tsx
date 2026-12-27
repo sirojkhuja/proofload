@@ -9,12 +9,18 @@ import {
   type NodeChange,
 } from '@xyflow/react';
 import { connectionId } from '@proofload/domain';
+import { nameOf, t } from '../app/language.ts';
 import { useWorkspace, useWorkspaceApi } from '../challenge/workspace.ts';
 import { ComponentNode, type ComponentNodeType } from './ComponentNode.tsx';
 import { FlowEdge, type FlowEdgeType } from './FlowEdge.tsx';
 
 const nodeTypes = { component: ComponentNode };
 const edgeTypes = { flow: FlowEdge };
+/** Read out by screen readers. */
+const ARIA = {
+  'node.a11yDescription.default': t('Press Enter to select a component, and Delete to remove it.'),
+  'edge.a11yDescription.default': t('Press Enter to select a connection, and Delete to remove it.'),
+};
 
 /** A view of the design document. Every lasting change goes through the workspace store. */
 function Flow() {
@@ -39,7 +45,9 @@ function Flow() {
         type: 'component',
         position: { x: n.pos[0], y: n.pos[1] },
         selected: selection?.type === 'component' && selection.id === n.id,
-        ariaLabel: `${n.label ?? n.id}. Press Enter to select, or use the arrow keys to move it.`,
+        ariaLabel: t('{name}. Press Enter to select, or use the arrow keys to move it.', {
+          name: nameOf(n),
+        }),
         data: {
           component: n,
           live: frame?.components[n.id],
@@ -55,21 +63,24 @@ function Flow() {
     setNodes((old) => fromStore.map((n) => ({ ...old.find((o) => o.id === n.id), ...n })));
   }, [fromStore]);
 
-  const edges = useMemo(
-    (): FlowEdgeType[] =>
-      design.edges.map((e) => {
-        const id = connectionId(e);
-        return {
-          id,
-          type: 'flow',
-          source: e.from,
-          target: e.to,
-          selected: selection?.type === 'connection' && selection.id === id,
-          data: { live: frame?.connections[id], carries: e.on ?? 'all' },
-        };
-      }),
-    [design, selection, frame],
-  );
+  const edges = useMemo((): FlowEdgeType[] => {
+    const labelOf = (id: string) => {
+      const node = design.nodes.find((n) => n.id === id);
+      return node ? nameOf(node) : id;
+    };
+    return design.edges.map((e) => {
+      const id = connectionId(e);
+      return {
+        id,
+        type: 'flow',
+        source: e.from,
+        target: e.to,
+        selected: selection?.type === 'connection' && selection.id === id,
+        ariaLabel: t('{from} to {to}', { from: labelOf(e.from), to: labelOf(e.to) }),
+        data: { live: frame?.connections[id], carries: e.on ?? 'all' },
+      };
+    });
+  }, [design, selection, frame]);
 
   const onNodesChange = (changes: NodeChange<ComponentNodeType>[]) => {
     // The store owns the selection. React Flow only asks for changes, by click or by keyboard.
@@ -125,6 +136,7 @@ function Flow() {
       <ReactFlow
         nodes={nodes}
         edges={edges}
+        ariaLabelConfig={ARIA}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={onNodesChange}
@@ -149,14 +161,14 @@ function Flow() {
       >
         <Background gap={24} size={1.5} />
       </ReactFlow>
-      <div className="zoom" role="group" aria-label="Zoom">
-        <button type="button" onClick={() => void flow.zoomOut()} aria-label="Zoom out">
+      <div className="zoom" role="group" aria-label={t('Zoom')}>
+        <button type="button" onClick={() => void flow.zoomOut()} aria-label={t('Zoom out')}>
           −
         </button>
         <button type="button" onClick={() => void flow.fitView({ padding: 0.15 })}>
-          Fit
+          {t('Fit')}
         </button>
-        <button type="button" onClick={() => void flow.zoomIn()} aria-label="Zoom in">
+        <button type="button" onClick={() => void flow.zoomIn()} aria-label={t('Zoom in')}>
           +
         </button>
       </div>

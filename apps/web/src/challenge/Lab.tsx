@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { designCost } from '@proofload/evaluator';
+import { t } from '../app/language.ts';
+import { rich } from '../ui/rich.tsx';
 import { isStale, useWorkspace, type Step } from './workspace.ts';
 
 export function Steps({ steps }: { steps: { id: Step; label: string }[] }) {
   const step = useWorkspace((w) => w.step);
   const setStep = useWorkspace((w) => w.setStep);
   return (
-    <nav aria-label="Steps">
+    <nav aria-label={t('Steps')}>
       <ol className="steps">
         {steps.map(({ id, label }) => (
           <li key={id}>
@@ -53,25 +55,28 @@ export function Toolbar() {
   return (
     <div className="toolbar">
       <button type="button" onClick={undo} disabled={!canUndo}>
-        Undo
+        {t('Undo')}
       </button>
       <button type="button" onClick={redo} disabled={!canRedo}>
-        Redo
+        {t('Redo')}
       </button>
       {!free && (
         <p className={cost > budget ? 'cost over' : 'cost'}>
-          <strong>
-            {cost} of {budget}
-          </strong>{' '}
-          points{cost > budget ? ', over budget' : ''}
+          {rich(
+            cost > budget
+              ? '<b>{cost} of {budget}</b> points, over budget'
+              : '<b>{cost} of {budget}</b> points',
+            { b: (text) => <strong>{text}</strong> },
+            { cost, budget },
+          )}
         </p>
       )}
       <p className="notice" role="status">
         {stale &&
           (free
-            ? 'Design or traffic changed since the last test.'
-            : 'Design changed since the last test.')}
-        {unsaved && ' Your browser is not saving this work.'}
+            ? t('Design or traffic changed since the last test.')
+            : t('Design changed since the last test.'))}
+        {unsaved && ` ${t('Your browser is not saving this work.')}`}
       </p>
     </div>
   );

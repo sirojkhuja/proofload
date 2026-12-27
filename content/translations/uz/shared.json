@@ -1,0 +1,12 @@
+{
+  "Users get a quick answer": "Foydalanuvchilar tez javob oladi",
+  "Points measure complexity, not money.": "Ballar pulni emas, murakkablikni oʻlchaydi.",
+  "I am not sure yet": "Hozircha bilmayman",
+  "Weighs the costs": "Kamchiliklarni ham hisobga oladi",
+  "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.": "Buni Proofload mualliflari tahlil qanday koʻrinishini koʻrsatish uchun yozgan. U sizning sxemangiz haqida emas, namuna haqida. SI ishlatilmagan.",
+  "Normal day": "Oddiy kun",
+  "One service instance handles 32 requests at a time and spends 5 ms of its own time on each.": "Servisning bitta nusxasi bir vaqtda 32 ta soʻrovga xizmat qiladi va har biriga oʻzining 5 ms vaqtini sarflaydi.",
+  "Weighs the alternatives": "Boshqa yechimlarni ham solishtiradi",
+  "More servers": "Koʻproq server",
+  "One database": "Bitta baza"
+}

@@ -1,0 +1,72 @@
+/**
+ * Sentences from the simulator that a learner can see, with placeholders. Translations use these as
+ * their keys. A test runs many designs and checks that every sentence they cause is listed.
+ */
+export const ENGINE_MESSAGES: string[] = [
+  // Why a design struggles
+  'Messages pile up in {name} ({k} left at the end): workers process slower than writes.',
+  '{name} keeps filling up ({k} messages left at the end): the workers are not busy. A group handles one message at a time and there are too few groups, so messages wait for the one before them in the same group.',
+  '{name} keeps growing ({k} messages at the end): the workers are not busy. A message that keeps failing holds its group, and the messages behind it in the group wait (head-of-line blocking).',
+  '{name} (every running instance is busy)',
+  '{name} ({k} instances all busy)',
+  '{name} is saturated almost all the time (average busy {u}); requests queue here.',
+  '{name} is saturated around second {s} (busy {peak} at that second, {q} queued); average busy over the window is {u}.',
+  '{name} is the busiest component at {peak} and the closest to its limit; if traffic rises, requests queue here first.',
+  'No component is near its limit right now; the busiest is {name} ({peak} at its busiest).',
+  '{k} requests were rejected because the queue was full.',
+  '{k} requests at upstream {up} were rejected because its queue was full while waiting on {name}.',
+  'Each request holds a thread for {hold} ms on average, but its own work takes only about {own} ms; the rest of the time it waits for the downstream.',
+  'The busiest downstream is {name} (peak {peak}).',
+  'Downstream is not very busy, but it responds slowly (for example slow, timeout or retry).',
+  'Most failures are {name} giving up after waiting too long ({n} timeouts, {share}% of failures): the downstream responds too slowly.',
+  'Most failures come from {name}: {reason}, {n} ({share}% of failures). {why}.',
+  'Rejected because the queue is full',
+  'Component error',
+  'Rate limited (429)',
+  'Circuit breaker opens',
+  'Component failure',
+  'The rate limiter blocks requests over the allowance as configured and protects the services behind it',
+  'After the circuit breaker opens, it rejects at once and stops calling the failing downstream',
+  'The component itself returns an error',
+  'The component is down, so every request sent to it fails',
+  'Queue is full, new requests are rejected right away',
+  // Settings and connections without the wanted effect
+  '"{name}" has automatic failover on but no read replicas (or a replica apply cost of 0), so no replica can become the primary.',
+  'The max instances of "{name}" ({max}) is less than its min instances ({min}), so it will not scale.',
+  'Connection "{id}" starts at a queue: the queue hands messages to the worker and ignores this connection\'s timeout, retries, adaptive throttling, bulkhead, fallback and hedged requests.',
+  'Connection "{id}" goes to a cache: when the cache misses or fails, the request already reads the database, so a fallback has no effect.',
+  '"{name}" has several machines, but "{client}" calls it directly, with no load balancer between. The simulation still spreads the traffic evenly and skips a machine that is down; in real life that is the job of a load balancer (or DNS, or client-side balancing).',
+  '"{name}" is a storage endpoint and does not call others; its outgoing edges carry no traffic.',
+  '"{name}" has no worker, so messages only pile up.',
+  '"{name}" has a visibility timeout ({vis} ms) shorter than the average processing time of "{target}" ({ms} ms): the message reappears before it finishes and is processed twice.',
+  'The health check and outlier detection of "{name}" only work on components with instances, such as API servers and workers; "{target}" is treated as one unit and is skipped at once when it is down.',
+  '"{name}" uses a fixed hit ratio: TTL jitter and stampede protection only work in LRU mode.',
+  '"{name}" has no TTL, so TTL jitter has no effect.',
+  '"{name}" has no DB behind it: coalescing only works when the cache reads the DB itself (read-through). When the service reads the DB (cache-aside), use a lease.',
+  '"{name}" reads the DB itself (read-through): a lease only works when the service reads the DB (cache-aside). For read-through, use coalescing.',
+  '"{name}" has no queue in front; it only works when called directly.',
+  'An outgoing edge of "{name}" has no timeout; when downstream only slows down, the circuit breaker sees no failures.',
+  '"{name}" has no incoming edges, so it gets no traffic.',
+  '"{name}" has no outgoing edges.',
+  // Designs that cannot run
+  'Duplicate node id "{id}".',
+  'Edge "{id}" is a duplicate.',
+  'Edge "{id}" has no start node "{from}".',
+  'Edge "{id}" has no end node "{to}".',
+  'Edge "{id}" connects to itself.',
+  'There is a loop: {loop}. Requests keep going around, so remove one of the edges.',
+  'There is no Users node, so there is no traffic to run.',
+  '"{name}" is the traffic source and cannot have incoming edges.',
+  'A queue can only feed a Worker or API Server (they pull messages), not a "{kind}".',
+];
+
+/** Sentences that this package adds to a result. */
+export const ADAPTER_MESSAGES: string[] = [
+  'This is a learning model, not a capacity plan. Compare designs with it; do not size real systems.',
+  'It does not model bandwidth, CPU, memory or the content of data.',
+  'The run reached its size limit and stopped early, so its numbers are incomplete.',
+  'This scenario changes the settings of {names} for the test only.',
+  'Simulated at 1/{scale} size; counts are scaled back up.',
+  '"{scenario}" needs a {kind} in the design.',
+  'The simulator stopped unexpectedly.',
+];

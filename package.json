@@ -25,6 +25,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "challenges:validate": "node scripts/validate-challenges.ts",
+    "translations": "node scripts/translations.ts",
     "test:e2e": "playwright test",
     "challenges:new": "node scripts/new-challenge.ts",
     "evals:check": "node evals/run.ts",

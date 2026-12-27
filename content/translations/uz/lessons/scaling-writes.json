@@ -1,0 +1,19 @@
+{
+  "Why replicas do not help": "Nega replikalar yordam bermaydi",
+  "All writes go to one primary, so that everybody agrees on the order of the changes. The replicas then repeat each change.": "Oʻzgarishlar tartibi hamma uchun bir xil boʻlishi uchun barcha yozishlar bitta asosiy bazaga boradi. Keyin replikalar har bir oʻzgarishni takrorlaydi.",
+  "With more replicas, more work is done in total, but the primary still stores every write alone.": "Replikalar koʻpaysa, jami bajariladigan ish koʻpayadi, lekin har bir yozishni asosiy baza hali ham yolgʻiz saqlaydi.",
+  "Divide the data": "Maʼlumotlarni boʻling",
+  "Sharding splits the data over several databases. Each one is responsible for its own part, for example some of the users. Four shards can store almost four times as many writes.": "Shardlash maʼlumotlarni bir nechta bazaga boʻladi. Har biri oʻz qismiga, masalan, foydalanuvchilarning bir qismiga javob beradi. Toʻrtta shard deyarli toʻrt barobar koʻp yozishni saqlay oladi.",
+  "The price is that some questions become hard. “Show all messages of this user” asks one shard. “Show the newest messages of everybody” asks all of them.": "Buning evaziga baʼzi savollar qiyinlashadi. «Shu foydalanuvchining barcha xabarlarini koʻrsat» degan soʻrov bitta shardga boradi. «Hammaning eng yangi xabarlarini koʻrsat» degani esa barcha shardlarga.",
+  "5,000 requests per second, and 80% of them are writes. One primary stores about 2,000 per second. Compare four replicas with four shards.": "Soniyasiga 5 000 ta soʻrov keladi va ularning 80% i yozish. Bitta asosiy baza soniyasiga taxminan 2 000 tasini saqlaydi. Toʻrtta replikani toʻrtta shard bilan solishtiring.",
+  "Four replicas": "Toʻrtta replika",
+  "Four shards": "Toʻrtta shard",
+  "Both designs have several databases. Only the second one divides the writes, so only the second one works.": "Ikkala sxemada ham bir nechta baza bor. Yozishlarni faqat ikkinchisi boʻladi, shuning uchun faqat ikkinchisi ishlaydi.",
+  "You split users over four shards. Which request becomes harder?": "Foydalanuvchilarni toʻrtta shardga boʻldingiz. Qaysi soʻrov qiyinlashadi?",
+  "Show one user’s profile": "Bitta foydalanuvchi profilini koʻrsatish",
+  "One user lives on one shard, so this still asks a single database.": "Bitta foydalanuvchi bitta shardda turadi, shuning uchun bu soʻrov hali ham bitta bazaga boradi.",
+  "Save a new message": "Yangi xabarni saqlash",
+  "The message goes to the shard of its user. This is what sharding makes easier.": "Xabar oʻz foydalanuvchisining shardiga boradi. Shardlash aynan shuni osonlashtiradi.",
+  "Count all messages sent today": "Bugun yuborilgan barcha xabarlarni sanash",
+  "The messages are on all shards, so you have to ask each of them and add up the answers.": "Xabarlar barcha shardlarda turadi, shuning uchun har biridan soʻrab, javoblarni qoʻshib chiqish kerak."
+}

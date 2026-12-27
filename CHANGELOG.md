@@ -4,6 +4,7 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- Russian and Uzbek. Every language is one folder, so anyone can add another one without changing code
 - Five short lessons, each with an experiment that opens in the playground
 - Eight new challenges, ten in total: photo sharing, chat messages, a slow partner, order emails, a news feed, a database crash, a lunch rush and live scores
 - The diagram check shows advice from the simulator about settings that have no effect

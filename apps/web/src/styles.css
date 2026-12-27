@@ -17,6 +17,7 @@
   --radius: 8px;
   font:
     16px/1.55 'Schibsted Grotesk Variable',
+    'Golos Text Variable',
     system-ui,
     sans-serif;
   color: var(--ink);
@@ -290,6 +291,8 @@ label {
 }
 .rig svg {
   display: block;
+  /* A long label may use the space around the drawing. */
+  overflow: visible;
   width: 100%;
   height: auto;
 }
@@ -794,6 +797,13 @@ blockquote {
 .node strong {
   overflow-wrap: anywhere;
 }
+/* English words are short. Other languages need more room for names. */
+:not(:lang(en)) > .node {
+  width: 196px;
+}
+:not(:lang(en)) > .node strong {
+  font-size: 0.9375rem;
+}
 .node.selected,
 .react-flow__node:focus-visible .node {
   border-color: var(--brand);
@@ -905,6 +915,10 @@ blockquote {
   gap: 1rem;
   align-items: center;
 }
+.playback-controls button {
+  flex: none;
+  white-space: nowrap;
+}
 
 @media (max-width: 900px) {
   .hero {
@@ -941,5 +955,48 @@ blockquote {
   .dots .dot,
   .rig .dot {
     display: none;
+  }
+}
+
+/* Languages */
+.site {
+  gap: 1.5rem;
+}
+.languages summary {
+  cursor: pointer;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.languages .menu-body {
+  gap: 0;
+  width: max-content;
+  min-width: 11rem;
+  max-height: 70vh;
+  padding: 0.5rem;
+  overflow-y: auto;
+  list-style: none;
+}
+.languages li a {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  text-decoration: none;
+}
+.languages li a[aria-current] {
+  background: var(--sunken);
+  color: var(--ink);
+  font-weight: 600;
+}
+@media (max-width: 480px) {
+  .site {
+    gap: 0.9rem;
+  }
+  /* The logo stays, and screen readers still hear the name. */
+  .brand span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
 }

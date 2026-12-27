@@ -1,0 +1,18 @@
+{
+  "50": "50",
+  "500": "500",
+  "Places and time": "Места и время",
+  "Think of a small restaurant with 20 seats. If each guest stays for one hour, it can serve 20 guests per hour. More guests at the door do not change that.": "Представьте маленький ресторан на 20 мест. Если каждый гость сидит один час, ресторан обслуживает 20 гостей в час. Сколько бы гостей ни стояло у входа, это не изменится.",
+  "A database works the same way. If it handles 20 queries at once, and each takes 10 ms, then one place serves 100 queries per second. Together, 20 places serve 2,000.": "База данных работает так же. Если она обрабатывает 20 запросов сразу и каждый занимает 10 мс, то одно место обслуживает 100 запросов в секунду. Вместе 20 мест обслуживают 2 000.",
+  "The rule": "Правило",
+  "Capacity per second = places ÷ time in seconds. Here: 20 ÷ 0.01 = 2,000.": "Запросов в секунду = места ÷ время в секундах. Здесь: 20 ÷ 0,01 = 2 000.",
+  "Below the limit, requests are quick. Close to it, they start to wait. Above it, the line only grows, and users give up.": "Ниже предела запросы выполняются быстро. Рядом с ним они начинают ждать. Выше него очередь только растёт, и пользователи уходят, не дождавшись.",
+  "2,500 reads per second arrive at a database that can serve about 2,000. In the second design, two replicas serve the reads instead, about 4,000 per second together.": "В базу данных приходит 2 500 чтений в секунду, а обслужить она может около 2 000. Во второй схеме чтения вместо неё обслуживают две реплики, вместе около 4 000 в секунду.",
+  "Two replicas": "Две реплики",
+  "Only 25% more reads arrive than the database can handle, but almost every request fails. The line grows until users give up before it is their turn.": "Чтений всего на 25% больше, чем выдерживает база данных, но почти каждый запрос завершается ошибкой. Очередь растёт, и в итоге пользователи уходят раньше, чем до них дойдёт черёд.",
+  "A service handles 50 requests at once, and each takes 100 ms. How many can it serve per second?": "Сервис обрабатывает 50 запросов сразу, и каждый занимает 100 мс. Сколько запросов в секунду он может обслужить?",
+  "That would be true if each request took a whole second.": "Так было бы, если бы каждый запрос занимал целую секунду.",
+  "50 ÷ 0.1 = 500. Each place serves 10 requests per second.": "50 ÷ 0,1 = 500. Каждое место обслуживает 10 запросов в секунду.",
+  "5,000": "5 000",
+  "That is ten times too many. One place serves 10 requests per second, not 100.": "Это в десять раз больше, чем нужно. Одно место обслуживает 10 запросов в секунду, а не 100."
+}

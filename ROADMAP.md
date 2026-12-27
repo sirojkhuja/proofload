@@ -18,7 +18,8 @@ If evidence does not make reviews better, we will change direction and offer the
 - [x] A playground for your own designs
 - [x] Five short lessons linked to the challenges
 - [x] Compare any two attempts side by side
-- [ ] Prepare the interface for translation, then Uzbek and Russian
+- [x] Russian and Uzbek, and a simple way to add more languages
+- [ ] Native speakers review the Russian and Uzbek texts
 - [ ] A challenge or fix from an outside contributor
 
 ## Later: only if learners ask

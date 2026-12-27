@@ -1,0 +1,19 @@
+{
+  "Two kinds of copies": "Ikki xil nusxa",
+  "A cache remembers answers in memory. It is very fast, but it can only answer what somebody asked before.": "Kesh javoblarni xotirada eslab qoladi. U juda tez, lekin faqat avval kimdir soʻragan narsaga javob bera oladi.",
+  "A read replica is a full copy of the database. It can answer everything, but it is as slow as the database and costs about as much.": "Oʻqish replikasi bazaning toʻliq nusxasidir. U hamma narsaga javob bera oladi, lekin bazaning oʻzidek sekin va narxi ham deyarli bir xil.",
+  "What you must still ask": "Yana nimalarni oʻylash kerak",
+  "A cache that answers 90% of the reads leaves 10% for the database. If the cache fails, the database suddenly receives ten times more. Can it survive that?": "Oʻqishlarning 90% iga javob beradigan kesh bazaga 10% ini qoldiradi. Kesh ishdan chiqsa, bazaga birdaniga oʻn barobar koʻp oʻqish keladi. Baza bunga dosh beradimi?",
+  "Every copy can be a little old. Decide for each kind of data how old is acceptable.": "Har qanday nusxa biroz eskirgan boʻlishi mumkin. Har bir turdagi maʼlumot uchun qanchalik eskirish maqbulligini hal qiling.",
+  "6,000 requests per second, and 98% of them are reads. The database can serve about 2,000. The second design adds a cache that answers 90% of the reads.": "Soniyasiga 6 000 ta soʻrov keladi va ularning 98% i oʻqish. Baza taxminan 2 000 tasiga xizmat qila oladi. Ikkinchi sxemaga oʻqishlarning 90% iga javob beradigan kesh qoʻshilgan.",
+  "No cache": "Keshsiz",
+  "With a cache": "Kesh bilan",
+  "The cache makes a hopeless design work. In the playground, let the cache fail during the test and see what is left of it.": "Umuman eplay olmaydigan sxema kesh tufayli ishlab ketadi. Maydonchada test paytida keshni ishdan chiqarib, bu natijadan nima qolishini koʻring.",
+  "A cache answers 95% of the reads. It fails. How much more work does the database get?": "Kesh oʻqishlarning 95% iga javob beradi. U ishdan chiqdi. Bazaning ishi qanchaga koʻpayadi?",
+  "5% more": "5% ga",
+  "The database did 5% of the reads. Now it has to do all of them.": "Baza oʻqishlarning 5% ini bajarardi. Endi hammasini bajarishi kerak.",
+  "About twice as much": "Taxminan ikki barobar",
+  "It is much more. Compare 5% with 100%.": "Bundan ancha koʻp. 5% ni 100% bilan solishtiring.",
+  "About 20 times as much": "Taxminan 20 barobar",
+  "It goes from 5% of the reads to 100%. A very good cache can hide a database that is far too small.": "Bazaning ulushi oʻqishlarning 5% idan 100% iga oshadi. Juda yaxshi kesh bazaning haddan tashqari kichikligini yashirib turishi mumkin."
+}

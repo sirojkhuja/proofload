@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Draft } from '@proofload/persistence';
+import { t } from '../app/language.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
 import { Build } from '../challenge/Build.tsx';
 import { Playback } from '../challenge/Test.tsx';
@@ -18,9 +19,9 @@ import { fromHash } from './share.ts';
 import { TrafficTest } from './TrafficTest.tsx';
 
 const STEPS: { id: Step; label: string }[] = [
-  { id: 'brief', label: 'Designs' },
-  { id: 'design', label: 'Build' },
-  { id: 'test', label: 'Test' },
+  { id: 'brief', label: t('Designs') },
+  { id: 'design', label: t('Build@@step') },
+  { id: 'test', label: t('Test@@step') },
 ];
 
 /** Remembers which design was open, so a reload shows it again. Works without storage too. */
@@ -87,7 +88,7 @@ export default function PlaygroundPage() {
       if (gone) return;
       if (latest?.traffic) return open(latest, 'design');
       const [simple] = playground.examples;
-      await start(newDraft(simple.design, simple.traffic, 'My first idea'), 'brief');
+      await start(newDraft(simple.design, simple.traffic, t('My first idea')), 'brief');
     };
     const onHash = () => void openLink();
     void openFirst();
@@ -104,7 +105,7 @@ export default function PlaygroundPage() {
   if (!api) {
     return (
       <main id="main" className="page message" aria-busy="true">
-        <p>Opening the playground…</p>
+        <p>{t('Opening the playground…')}</p>
       </main>
     );
   }
@@ -130,14 +131,14 @@ function PlaygroundLab({ badLink, open }: { badLink: boolean; open: (draft: Draf
   return (
     <main id="main" className="lab">
       <div className="lab-bar">
-        <h1>Playground</h1>
+        <h1>{t('Playground')}</h1>
         <Steps steps={STEPS} />
         <p className="design-title">{title}</p>
       </div>
       <section className="panel" ref={panel} aria-label={STEPS.find((s) => s.id === step)?.label}>
         {badLink && (
           <p className="notice" role="alert">
-            The link did not contain a design that can be opened. It may have been cut off.
+            {t('The link did not contain a design that can be opened. It may have been cut off.')}
           </p>
         )}
         {step === 'test' ? (
@@ -148,7 +149,7 @@ function PlaygroundLab({ badLink, open }: { badLink: boolean; open: (draft: Draf
           <Designs open={open} />
         )}
       </section>
-      <section className="stage" aria-label="Your design">
+      <section className="stage" aria-label={t('Your design')}>
         <Toolbar />
         <Canvas />
         <Playback />

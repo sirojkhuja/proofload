@@ -1,0 +1,10 @@
+{
+  "name": "Русский",
+  "englishName": "Russian",
+  "locale": "ru",
+  "numbers": {
+    "group": " ",
+    "decimal": ","
+  },
+  "reviewed": false
+}

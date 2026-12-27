@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { EvidenceItem } from '@proofload/domain';
+import { createLanguage, type EvidenceItem } from '@proofload/domain';
 import type { ReviewResponse } from '@proofload/review-contracts';
 import { challengeSchema, rubricSchema, type ChallengePackage } from '@proofload/challenge-schema';
 import challenge from '../../../content/challenges/url-shortener/challenge.json' with { type: 'json' };
@@ -53,6 +53,17 @@ const message = (text: string, stop_reason = 'end_turn') => ({
 const meta = { designHash: 'h', engineVersion: 'e' };
 
 describe('buildPrompt', () => {
+  it('asks for the language of the learner', () => {
+    const { number, decimalComma } = createLanguage('ru');
+    const { system } = buildPrompt({
+      ...input,
+      language: { name: 'Russian', number, decimalComma },
+    });
+    expect(system).toContain('in plain Russian');
+    expect(system).toContain('1\u00a0234,5');
+    expect(buildPrompt(input).system).toContain('in plain English');
+  });
+
   it('keeps learner text inside the data block', () => {
     const { system, user } = buildPrompt(input);
     expect(user.match(/<\/attempt>/g)).toHaveLength(1);

@@ -1,10 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { initialParams, trafficScenarios, type Traffic } from '@proofload/challenge-schema';
+import {
+  initialParams,
+  trafficScenarios,
+  type Challenge,
+  type Traffic,
+} from '@proofload/challenge-schema';
 import type { Architecture } from '@proofload/domain';
+import { GENERAL_RULES, runRules } from '@proofload/evaluator';
 import { checkWithEngine, runScenario } from '@proofload/simulator-adapter';
-import { loadPlayground } from './index.ts';
+import { loadPlayground, unknownSentences } from './index.ts';
 
 const read = (): any =>
   JSON.parse(
@@ -46,6 +52,26 @@ describe('playground', () => {
     const success = run.systemMetrics.find((m) => m.key === 'success_rate')!.value;
     expect(success).toBeGreaterThan(99.5);
   });
+
+  it.each(examples.map((e) => [e.id, e] as const))(
+    '%s causes only messages that can be translated',
+    async (_id, e) => {
+      const challenge = { components, connectionSettings: [] } as unknown as Challenge;
+      const targets = e.design.nodes.filter((n) => n.kind !== 'client');
+      for (const [i, node] of targets.entries()) {
+        const type = (['down', 'slow'] as const)[i % 2];
+        const traffic = { ...e.traffic, durationS: 10, failure: { componentId: node.id, type } };
+        const scenario = trafficScenarios(traffic, e.design).at(-1)!;
+        const runs = [await runScenario(e.design, scenario)];
+        // Without its connections, a component causes other advice.
+        const edges = e.design.edges.filter((c) => c.from !== node.id);
+        const rules = [e.design, { ...e.design, edges }].flatMap((d) =>
+          runRules(challenge, d, scenario, GENERAL_RULES),
+        );
+        expect(unknownSentences({ rules, runs }), node.id).toEqual([]);
+      }
+    },
+  );
 
   it('breaks only the chosen component', () => {
     const { design, traffic } = examples.find((e) => e.id === 'unreliable-partner')!;

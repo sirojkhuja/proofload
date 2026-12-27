@@ -1,0 +1,19 @@
+{
+  "Two kinds of work": "Ikki xil ish",
+  "Somebody places an order. They need to know that it is saved. They do not need to wait until the email is sent, the image is resized or the report is updated.": "Kimdir buyurtma beradi. U buyurtma saqlanganini bilishi kerak. Xat yuborilishini, rasm oʻlchami oʻzgartirilishini yoki hisobot yangilanishini kutishi shart emas.",
+  "Put that slow work in a queue as a job. The user gets an answer at once, and a worker does the job a moment later.": "Bu sekin ishni vazifa qilib navbatga qoʻying. Foydalanuvchi darhol javob oladi, ishchi esa vazifani birozdan keyin bajaradi.",
+  "What a queue does not solve": "Navbat nimani hal qilmaydi",
+  "A queue makes a peak longer and flatter. It does not add capacity. If more jobs arrive all day than the workers can finish, the line grows for ever.": "Navbat choʻqqini choʻzadi va pasaytiradi. U sigʻim qoʻshmaydi. Kun boʻyi ishchilar ulguradigandan koʻproq vazifa kelsa, navbat toʻxtovsiz oʻsaveradi.",
+  "Decide what happens when a worker fails. If the job is tried again, it can also run twice, so make sure that this does no harm.": "Ishchi ishdan chiqsa, nima boʻlishini hal qiling. Vazifani bajarishga qayta urinilsa, u ikki marta bajarilishi ham mumkin, shuning uchun bu zarar keltirmasligiga ishonch hosil qiling.",
+  "300 orders per second, and each needs a job that takes 300 ms. For a third of the test, three times as many orders arrive.": "Soniyasiga 300 ta buyurtma keladi va har biriga 300 ms davom etadigan vazifa kerak. Testning uchdan bir qismida uch barobar koʻp buyurtma keladi.",
+  "The user waits for the job": "Foydalanuvchi vazifani kutadi",
+  "A queue holds the jobs": "Vazifalarni navbat ushlab turadi",
+  "The workers are the same in both designs. The only difference is who waits for them.": "Ikkala sxemada ham ishchilar bir xil. Yagona farq ularni kim kutishida.",
+  "Jobs arrive at 100 per second all day, and your workers finish 80. You add a queue. What happens?": "Kun boʻyi soniyasiga 100 ta vazifa keladi, ishchilaringiz esa 80 tasini tugatadi. Navbat qoʻshdingiz. Nima boʻladi?",
+  "The queue solves the problem": "Navbat muammoni hal qiladi",
+  "A queue moves work to a later moment. Here, there is no quiet moment to catch up.": "Navbat ishni keyinroqqa suradi. Bu yerda esa yetib olish uchun sokin payt yoʻq.",
+  "The line grows all day": "Navbat kun boʻyi oʻsadi",
+  "Every second, 20 more jobs are left. You need more workers, or less work.": "Har soniyada yana 20 ta vazifa ortib qoladi. Koʻproq ishchi yoki kamroq ish kerak.",
+  "Users have to wait longer for their answer": "Foydalanuvchilar javobni uzoqroq kutadi",
+  "Users get their answer at once. It is the jobs that fall further and further behind.": "Foydalanuvchilar javobni darhol oladi. Tobora ortda qolayotgani esa vazifalardir."
+}

@@ -26,7 +26,8 @@ export type ReviewErrorCode =
   | 'invalid_response'
   | 'cancelled';
 
-const MESSAGES: Record<ReviewErrorCode, string> = {
+/** Exported so that translations can be checked. */
+export const REVIEW_ERRORS: Record<ReviewErrorCode, string> = {
   invalid_key: 'The provider did not accept this API key. Check it and try again.',
   no_access: 'This API key cannot use the review model. Check your account’s credit and access.',
   rate_limited: 'The provider is limiting requests. Wait a minute, then try again.',
@@ -41,7 +42,7 @@ const MESSAGES: Record<ReviewErrorCode, string> = {
 export class ReviewError extends Error {
   readonly code: ReviewErrorCode;
   constructor(code: ReviewErrorCode) {
-    super(MESSAGES[code]);
+    super(REVIEW_ERRORS[code]);
     this.name = 'ReviewError';
     this.code = code;
   }

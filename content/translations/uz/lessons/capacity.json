@@ -1,0 +1,18 @@
+{
+  "50": "50",
+  "500": "500",
+  "Places and time": "Oʻrinlar va vaqt",
+  "Think of a small restaurant with 20 seats. If each guest stays for one hour, it can serve 20 guests per hour. More guests at the door do not change that.": "20 oʻrinli kichik restoranni tasavvur qiling. Har bir mehmon bir soat oʻtirsa, restoran soatiga 20 ta mehmonga xizmat qila oladi. Eshik oldida mehmonlar koʻpaysa ham, bu oʻzgarmaydi.",
+  "A database works the same way. If it handles 20 queries at once, and each takes 10 ms, then one place serves 100 queries per second. Together, 20 places serve 2,000.": "Baza ham xuddi shunday ishlaydi. U bir vaqtda 20 ta soʻrovni bajarsa va har biri 10 ms davom etsa, bitta oʻrin soniyasiga 100 ta soʻrovga xizmat qiladi. 20 ta oʻrin birgalikda 2 000 taga xizmat qiladi.",
+  "The rule": "Qoida",
+  "Capacity per second = places ÷ time in seconds. Here: 20 ÷ 0.01 = 2,000.": "Soniyasiga sigʻim = oʻrinlar ÷ vaqt (soniyada). Bu yerda: 20 ÷ 0,01 = 2 000.",
+  "Below the limit, requests are quick. Close to it, they start to wait. Above it, the line only grows, and users give up.": "Chegaradan pastda soʻrovlar tez bajariladi. Unga yaqinlashganda ular kuta boshlaydi. Chegaradan oshganda navbat faqat oʻsadi va foydalanuvchilar kutmay ketib qoladi.",
+  "2,500 reads per second arrive at a database that can serve about 2,000. In the second design, two replicas serve the reads instead, about 4,000 per second together.": "Taxminan 2 000 ta oʻqishga xizmat qila oladigan bazaga soniyasiga 2 500 ta oʻqish keladi. Ikkinchi sxemada oʻqishga uning oʻrniga ikkita replika xizmat qiladi. Ular birgalikda soniyasiga taxminan 4 000 taga yetadi.",
+  "Two replicas": "Ikkita replika",
+  "Only 25% more reads arrive than the database can handle, but almost every request fails. The line grows until users give up before it is their turn.": "Bazaga u ulguradiganidan atigi 25% koʻp soʻrov keladi, lekin deyarli har bir soʻrov xato bilan tugaydi. Navbat shunchalik oʻsadiki, foydalanuvchilar navbati yetmasdan ketib qoladi.",
+  "A service handles 50 requests at once, and each takes 100 ms. How many can it serve per second?": "Servis bir vaqtda 50 ta soʻrovga xizmat qiladi va har biri 100 ms davom etadi. U soniyasiga nechta soʻrovga xizmat qila oladi?",
+  "That would be true if each request took a whole second.": "Har bir soʻrov butun bir soniya davom etganda shunday boʻlardi.",
+  "50 ÷ 0.1 = 500. Each place serves 10 requests per second.": "50 ÷ 0,1 = 500. Har bir oʻrin soniyasiga 10 ta soʻrovga xizmat qiladi.",
+  "5,000": "5 000",
+  "That is ten times too many. One place serves 10 requests per second, not 100.": "Bu oʻn barobar koʻp. Bitta oʻrin soniyasiga 100 ta emas, 10 ta soʻrovga xizmat qiladi."
+}

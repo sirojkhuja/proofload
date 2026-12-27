@@ -1,20 +1,25 @@
 import { useState } from 'react';
 import type { ChallengePackage } from '@proofload/challenge-schema';
-import { formatMetric } from '@proofload/domain';
 import { designCost, type RequirementResult } from '@proofload/evaluator';
 import type { Attempt } from '@proofload/persistence';
+import { current, showMetric, t } from '../app/language.ts';
 
 function engineVersions(attempt: Attempt) {
   return [...new Set(attempt.runs.map((run) => run.engineVersion))].toSorted().join(', ');
 }
 
 function measurement(result?: RequirementResult) {
-  if (!result) return 'Not in this attempt';
-  if (result.status === 'not_applicable') return 'Not needed';
-  if (result.actual === undefined) return 'Nothing measured';
-  const value = formatMetric({ key: result.target.metric, value: result.actual });
-  return result.status === 'fail' ? `${value} (missed)` : value;
+  if (!result) return t('Not in this attempt');
+  if (result.status === 'not_applicable') return t('Not needed');
+  if (result.actual === undefined) return t('Nothing measured');
+  const value = showMetric({ key: result.target.metric, value: result.actual });
+  return result.status === 'fail' ? t('{value} (missed)', { value }) : value;
 }
+
+/** Saved results keep the label from their own language, so prefer the one in the challenge. */
+export const requirementLabel = (pack: ChallengePackage, result: RequirementResult): string =>
+  pack.challenge.requirements.nonFunctional.find((r) => r.id === result.requirementId)?.label ??
+  result.label;
 
 function requirements(first: Attempt, second: Attempt) {
   const byRequirement = new Map<string, [RequirementResult?, RequirementResult?]>();
@@ -46,73 +51,76 @@ export function AttemptComparison({
 
   const firstEngine = engineVersions(first);
   const secondEngine = engineVersions(second);
-  const versionDifferences = [
-    first.challengeVersion !== second.challengeVersion && 'challenge',
-    firstEngine && secondEngine && firstEngine !== secondEngine && 'engine',
-  ].filter(Boolean);
+  const otherChallenge = first.challengeVersion !== second.challengeVersion;
+  const otherEngine = !!firstEngine && !!secondEngine && firstEngine !== secondEngine;
   const points = (attempt: Attempt) =>
     attempt.complexityPoints ??
     (attempt.challengeVersion === pack.challenge.version
       ? designCost(pack.challenge, attempt.document.design)
-      : 'Not recorded');
+      : t('Not recorded'));
   const options = (other: Attempt) =>
     attempts.map((attempt, index) => (
       <option key={attempt.id} value={attempt.id} disabled={attempt === other}>
-        Attempt {attempts.length - index} · {new Date(attempt.createdAt).toLocaleString()}
+        {t('Attempt {n}', { n: attempts.length - index })} ·{' '}
+        {new Date(attempt.createdAt).toLocaleString(current.info.locale)}
       </option>
     ));
 
   return (
     <details>
-      <summary>Compare attempts</summary>
+      <summary>{t('Compare attempts')}</summary>
       <div className="button-row">
         <label className="field">
-          First attempt
+          {t('First attempt')}
           <select value={first.id} onChange={(event) => setFirstId(event.currentTarget.value)}>
             {options(second)}
           </select>
         </label>
         <label className="field">
-          Second attempt
+          {t('Second attempt')}
           <select value={second.id} onChange={(event) => setSecondId(event.currentTarget.value)}>
             {options(first)}
           </select>
         </label>
       </div>
-      {versionDifferences.length > 0 && (
+      {(otherChallenge || otherEngine) && (
         <p className="notice">
-          These attempts used different {versionDifferences.join(' and ')} versions.
+          {otherChallenge && otherEngine
+            ? t('These attempts used different challenge and engine versions.')
+            : otherChallenge
+              ? t('These attempts used different challenge versions.')
+              : t('These attempts used different engine versions.')}
         </p>
       )}
       <table>
-        <caption>Saved attempt results</caption>
+        <caption>{t('Saved attempt results')}</caption>
         <thead>
           <tr>
-            <th scope="col">Result</th>
-            <th scope="col">First attempt</th>
-            <th scope="col">Second attempt</th>
+            <th scope="col">{t('Result')}</th>
+            <th scope="col">{t('First attempt')}</th>
+            <th scope="col">{t('Second attempt')}</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <th scope="row">Verdict</th>
-            <td>{first.outcome.passed ? 'Passed' : 'Targets missed'}</td>
-            <td>{second.outcome.passed ? 'Passed' : 'Targets missed'}</td>
+            <th scope="row">{t('Verdict')}</th>
+            <td>{first.outcome.passed ? t('Passed') : t('Targets missed')}</td>
+            <td>{second.outcome.passed ? t('Passed') : t('Targets missed')}</td>
           </tr>
           <tr>
-            <th scope="row">Complexity points</th>
+            <th scope="row">{t('Complexity points')}</th>
             <td>{points(first)}</td>
             <td>{points(second)}</td>
           </tr>
           <tr>
-            <th scope="row">Challenge version</th>
+            <th scope="row">{t('Challenge version')}</th>
             <td>{first.challengeVersion}</td>
             <td>{second.challengeVersion}</td>
           </tr>
           <tr>
-            <th scope="row">Engine version</th>
-            <td>{firstEngine || 'Not recorded'}</td>
-            <td>{secondEngine || 'Not recorded'}</td>
+            <th scope="row">{t('Engine version')}</th>
+            <td>{firstEngine || t('Not recorded')}</td>
+            <td>{secondEngine || t('Not recorded')}</td>
           </tr>
           {[...requirements(first, second)].map(([key, [left, right]]) => {
             const result = left ?? right!;
@@ -120,7 +128,7 @@ export function AttemptComparison({
             return (
               <tr key={key}>
                 <th scope="row">
-                  {result.label}{' '}
+                  {requirementLabel(pack, result)}{' '}
                   <span className="small">{scenario?.title ?? result.scenarioId}</span>
                 </th>
                 <td>{measurement(left)}</td>

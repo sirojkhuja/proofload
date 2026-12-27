@@ -1,0 +1,19 @@
+{
+  "Why replicas do not help": "Почему реплики не помогают",
+  "All writes go to one primary, so that everybody agrees on the order of the changes. The replicas then repeat each change.": "Все записи идут в одну основную базу, чтобы порядок изменений был для всех одинаковым. Затем реплики повторяют каждое изменение.",
+  "With more replicas, more work is done in total, but the primary still stores every write alone.": "С новыми репликами общей работы становится больше, но основная база по-прежнему в одиночку сохраняет каждую запись.",
+  "Divide the data": "Разделите данные",
+  "Sharding splits the data over several databases. Each one is responsible for its own part, for example some of the users. Four shards can store almost four times as many writes.": "Шардирование делит данные между несколькими базами. Каждая отвечает за свою часть, например за часть пользователей. Четыре шарда могут сохранять почти в четыре раза больше записей.",
+  "The price is that some questions become hard. “Show all messages of this user” asks one shard. “Show the newest messages of everybody” asks all of them.": "Цена в том, что некоторые вопросы становятся трудными. «Показать все сообщения этого пользователя» — это вопрос к одному шарду. «Показать самые новые сообщения всех» — вопрос ко всем шардам.",
+  "5,000 requests per second, and 80% of them are writes. One primary stores about 2,000 per second. Compare four replicas with four shards.": "5 000 запросов в секунду, и 80% из них — записи. Одна основная база сохраняет около 2 000 в секунду. Сравните четыре реплики и четыре шарда.",
+  "Four replicas": "Четыре реплики",
+  "Four shards": "Четыре шарда",
+  "Both designs have several databases. Only the second one divides the writes, so only the second one works.": "В обеих схемах несколько баз данных. Но записи распределяет только вторая, поэтому только она и работает.",
+  "You split users over four shards. Which request becomes harder?": "Вы разделили пользователей между четырьмя шардами. Какой запрос станет сложнее?",
+  "Show one user’s profile": "Показать профиль одного пользователя",
+  "One user lives on one shard, so this still asks a single database.": "Один пользователь хранится на одном шарде, поэтому запрос по-прежнему идёт в одну базу данных.",
+  "Save a new message": "Сохранить новое сообщение",
+  "The message goes to the shard of its user. This is what sharding makes easier.": "Сообщение попадает на шард своего пользователя. Именно это шардирование и облегчает.",
+  "Count all messages sent today": "Посчитать все сообщения, отправленные сегодня",
+  "The messages are on all shards, so you have to ask each of them and add up the answers.": "Сообщения лежат на всех шардах, поэтому нужно спросить каждый и сложить ответы."
+}

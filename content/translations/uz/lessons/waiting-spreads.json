@@ -1,0 +1,20 @@
+{
+  "Slow is worse than broken": "Sekin komponent buzilganidan yomonroq",
+  "When a component is broken, calls fail at once. When it is slow, every caller keeps a place while it waits. Soon all places are taken by requests that wait.": "Komponent buzilgan boʻlsa, chaqiruvlar darhol xato bilan tugaydi. Sekin boʻlsa, har bir chaqiruvchi kutayotganda oʻrin band qilib turadi. Tez orada barcha oʻrinlarni kutayotgan soʻrovlar egallaydi.",
+  "Then requests that do not even need the slow component fail too. One small service can stop a whole system this way.": "Shunda sekin komponent umuman kerak boʻlmagan soʻrovlar ham xato bilan tugaydi. Bitta kichik servis butun tizimni shu tarzda toʻxtatib qoʻyishi mumkin.",
+  "Three simple tools": "Uchta oddiy vosita",
+  "A time limit ends the waiting. Choose it a little above the normal time of the component.": "Kutish chegarasi kutishga chek qoʻyadi. Uni komponentning odatdagi vaqtidan biroz yuqoriroq tanlang.",
+  "A fallback gives a simpler answer when a part is missing. Use it only for parts that people can do without.": "Zaxira javob biror qism yetishmaganda soddaroq javob beradi. Uni faqat odamlar usiz ham davom eta oladigan qismlar uchun ishlating.",
+  "A retry can hide a short problem. But each retry is extra work for a component that may already have too much.": "Qayta urinish qisqa muammoni yashira oladi. Lekin har bir qayta urinish shundoq ham ishi haddan ortiq boʻlishi mumkin boʻlgan komponentga qoʻshimcha ishdir.",
+  "Every page also asks for suggestions. In the middle of the test, the suggestions become 20 times slower. The second design waits at most 200 ms, and then shows the page without them.": "Har bir sahifa tavsiyalarni ham soʻraydi. Test oʻrtasida tavsiyalar 20 barobar sekinlashadi. Ikkinchi sxema koʻpi bilan 200 ms kutadi, keyin sahifani ularsiz koʻrsatadi.",
+  "Waits as long as it takes": "Qancha kerak boʻlsa, shuncha kutadi",
+  "Time limit and fallback": "Kutish chegarasi va zaxira javob",
+  "With a time limit, the slow part stays slow, but it no longer stops the rest. Some pages miss their suggestions, and nobody sees an error.": "Kutish chegarasi bilan sekin qism sekinligicha qoladi, lekin endi qolganlarini toʻxtatmaydi. Baʼzi sahifalarda tavsiyalar boʻlmaydi, ammo hech kim xatoni koʻrmaydi.",
+  "The payment service of a shop is slow. Is it a good idea to continue without it when it is late?": "Doʻkonning toʻlov servisi sekin. U kechiksa, usiz davom etish yaxshi fikrmi?",
+  "Yes, the shop stays open": "Ha, doʻkon ochiq qoladi",
+  "The shop would accept orders that nobody has paid for.": "Doʻkon hech kim pulini toʻlamagan buyurtmalarni qabul qilgan boʻlardi.",
+  "No, payment is not optional": "Yoʻq, toʻlovsiz boʻlmaydi",
+  "A time limit is still useful, but the customer must see that the payment did not finish.": "Kutish chegarasi baribir foydali, lekin xaridor toʻlov yakunlanmaganini koʻrishi kerak.",
+  "Yes, if you also try again three times": "Ha, yana uch marta urinib koʻrilsa",
+  "Retries do not make payment optional, and trying a payment again can charge the customer twice.": "Qayta urinish toʻlovni ixtiyoriy qilib qoʻymaydi. Toʻlovni takrorlash esa xaridordan pulni ikki marta yechib olishi mumkin."
+}

@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
-import type { ChallengePackage } from '@proofload/challenge-schema';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
+import { localize, type ChallengePackage } from '@proofload/challenge-schema';
 import { challenges } from '../app/content.ts';
+import { loadTexts, t } from '../app/language.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
 import { Brief } from './Brief.tsx';
 import { Build } from './Build.tsx';
@@ -19,21 +20,25 @@ import {
 } from './workspace.ts';
 
 const STEPS: { id: Step; label: string }[] = [
-  { id: 'brief', label: 'Brief' },
-  { id: 'design', label: 'Build' },
-  { id: 'test', label: 'Test' },
-  { id: 'explain', label: 'Explain' },
-  { id: 'review', label: 'Review' },
+  { id: 'brief', label: t('Brief') },
+  { id: 'design', label: t('Build@@step') },
+  { id: 'test', label: t('Test@@step') },
+  { id: 'explain', label: t('Explain@@step') },
+  { id: 'review', label: t('Review@@step') },
 ];
 const PANELS = { brief: Brief, design: Build, test: Test, explain: Explain, review: Review };
 
 export default function ChallengePage({ id }: { id: string }) {
-  const pack = challenges.find((c) => c.challenge.id === id);
+  use(loadTexts(`challenges/${id}`));
+  const pack = useMemo(() => {
+    const english = challenges.find((c) => c.challenge.id === id);
+    return english && localize(english, t);
+  }, [id]);
   if (pack) return <Loaded pack={pack} />;
   return (
     <main id="main" className="page message">
-      <h1>This challenge could not be opened</h1>
-      <p>Its files have a problem. Please report it on GitHub.</p>
+      <h1>{t('This challenge could not be opened')}</h1>
+      <p>{t('Its files have a problem. Please report it on GitHub.')}</p>
     </main>
   );
 }
@@ -59,7 +64,7 @@ function Loaded({ pack }: { pack: ChallengePackage }) {
   if (!api) {
     return (
       <main id="main" className="page message" aria-busy="true">
-        <p>Opening your workspace…</p>
+        <p>{t('Opening your workspace…')}</p>
       </main>
     );
   }
@@ -92,7 +97,7 @@ function Lab() {
       <section className="panel" ref={panel} aria-label={STEPS.find((s) => s.id === step)?.label}>
         <Panel />
       </section>
-      <section className="stage" aria-label="Your design">
+      <section className="stage" aria-label={t('Your design')}>
         <Toolbar />
         <Canvas />
         <Playback />

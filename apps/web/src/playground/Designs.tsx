@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Draft } from '@proofload/persistence';
 import { store, useWorkspace, useWorkspaceApi } from '../challenge/workspace.ts';
 import { download } from '../ui/download.ts';
+import { current, plural, t } from '../app/language.ts';
 import { href } from '../app/router.ts';
 import { newDraft, playground } from './content.ts';
 import { toHash } from './share.ts';
@@ -41,17 +42,19 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
     setLink(url);
     try {
       await navigator.clipboard.writeText(url);
-      setMessage('Link copied. It contains the whole design, so no account is needed to open it.');
+      setMessage(
+        t('Link copied. It contains the whole design, so no account is needed to open it.'),
+      );
     } catch {
-      setMessage('Copy the link below. It contains the whole design.');
+      setMessage(t('Copy the link below. It contains the whole design.'));
     }
   };
 
   return (
     <>
-      <h2>Your design</h2>
+      <h2>{t('Your design')}</h2>
       <div className="field">
-        <label htmlFor="design-title">Name</label>
+        <label htmlFor="design-title">{t('Name')}</label>
         <input
           id="design-title"
           defaultValue={document.title}
@@ -61,43 +64,43 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
       </div>
       <div className="button-row">
         <button type="button" className="primary" onClick={() => setStep('design')}>
-          Build
+          {t('Build')}
         </button>
         <button type="button" onClick={() => void share()}>
-          Copy a link to share
+          {t('Copy a link to share')}
         </button>
         <button type="button" onClick={() => download('proofload-design.json', document)}>
-          Export
+          {t('Export')}
         </button>
         <button type="button" onClick={() => file.current?.click()}>
-          Import
+          {t('Import')}
         </button>
         <input
           ref={file}
           type="file"
           accept=".json,application/json"
           hidden
-          aria-label="Design file"
+          aria-label={t('Design file')}
           onChange={async (e) => {
             const chosen = e.target.files?.[0];
             e.target.value = '';
             if (!chosen) return;
             const problem =
               chosen.size > TOO_LARGE
-                ? 'This file is too large to be a design.'
+                ? t('This file is too large to be a design.')
                 : api.getState().importDocument(await chosen.text());
-            setMessage(problem ?? 'Design imported. Use Undo to go back.');
+            setMessage(problem ?? t('Design imported. Use Undo to go back.'));
           }}
         />
         {drafts.length > 0 && !confirm && (
           <button type="button" className="danger" onClick={() => setConfirm(true)}>
-            Delete
+            {t('Delete')}
           </button>
         )}
       </div>
       {confirm && (
         <div className="confirm">
-          <p>Delete “{document.title}”? This cannot be undone.</p>
+          <p>{t('Delete “{title}”? This cannot be undone.', { title: document.title })}</p>
           <div className="button-row">
             <button
               type="button"
@@ -108,14 +111,14 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
                   await store.deleteDraft(api.key);
                   open(drafts[0]);
                 } catch {
-                  setMessage('The design could not be deleted.');
+                  setMessage(t('The design could not be deleted.'));
                 }
               }}
             >
-              Delete this design
+              {t('Delete this design')}
             </button>
             <button type="button" onClick={() => setConfirm(false)}>
-              Keep it
+              {t('Keep it')}
             </button>
           </div>
         </div>
@@ -123,22 +126,30 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
       <p role="status">{message}</p>
       {link && (
         <div className="field">
-          <label htmlFor="share-link">Link to this design</label>
+          <label htmlFor="share-link">{t('Link to this design')}</label>
           <input id="share-link" readOnly value={link} onFocus={(e) => e.target.select()} />
         </div>
       )}
 
       {drafts.length > 0 && (
         <section>
-          <h3>Other designs</h3>
+          <h3>{t('Other designs')}</h3>
           <ul className="links">
             {drafts.map((d) => (
               <li key={d.challengeId}>
                 <button type="button" onClick={() => open(d)}>
                   {d.document.title}
                   <span className="small">
-                    {d.document.design.nodes.length} components, changed{' '}
-                    {new Date(d.document.updatedAt).toLocaleDateString()}
+                    {plural(
+                      d.document.design.nodes.length,
+                      '{n} component, changed {date}',
+                      '{n} components, changed {date}',
+                      {
+                        date: new Date(d.document.updatedAt).toLocaleDateString(
+                          current.info.locale,
+                        ),
+                      },
+                    )}
                   </span>
                 </button>
               </li>
@@ -148,7 +159,7 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
       )}
 
       <section>
-        <h3>Start something new</h3>
+        <h3>{t('Start something new')}</h3>
         <ul className="links">
           {playground.examples.map((e) => (
             <li key={e.id}>
@@ -160,7 +171,7 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
           ))}
         </ul>
         <p className="small">
-          Your designs are saved only in this browser. Starting a new one keeps the others.
+          {t('Your designs are saved only in this browser. Starting a new one keeps the others.')}
         </p>
       </section>
     </>

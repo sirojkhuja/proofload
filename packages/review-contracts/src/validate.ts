@@ -6,14 +6,22 @@ export interface ReviewContext {
   componentIds: string[];
   /** Other text the reviewer was given, such as the brief. Numbers in it may be repeated. */
   contextText: string;
+  /** The review writes 1.5 as 1,5 and 6,700 as 6 700. */
+  decimalComma?: boolean;
 }
 export interface RemovedStatement {
   where: string;
   reason: string;
 }
 
-const NUMBER =
-  /(?<![\w.])(\d[\d,]*(?:\.\d+)?)(?:\s*(%|percent|ms\b|milliseconds?|seconds?|s\b|\/s|x\b|×))?/gi;
+const UNIT =
+  '(?:\\s*(%|percent|ms\\b|milliseconds?|seconds?|s\\b|\\/s|x\\b|×|(?:мс|сек|с)(?!\\p{L})|\\/с(?!\\p{L})))?';
+const NUMBER = new RegExp(`(?<![\\w.])(\\d[\\d,]*(?:\\.\\d+)?)${UNIT}`, 'giu');
+/** Groups of three digits after a space belong together, as in 6 700. */
+const COMMA_NUMBER = new RegExp(
+  `(?<![\\w.,])(\\d{1,3}(?:[ \\u00a0\\u202f]\\d{3})+(?!\\d)(?:,\\d+)?|\\d+(?:[.,]\\d+)?)${UNIT}`,
+  'giu',
+);
 
 interface Quantity {
   value: number;
@@ -23,12 +31,18 @@ interface Quantity {
 const normalUnit = (unit = ''): string => {
   const u = unit.toLowerCase();
   if (u === 'percent') return '%';
-  if (u.startsWith('millisecond')) return 'ms';
+  if (u.startsWith('millisecond') || u === 'мс') return 'ms';
+  if (u === '/с') return '/s';
+  if (u === 'с' || u === 'сек') return 's';
   return u.startsWith('second') ? 's' : u;
 };
-export const findQuantities = (text: string): Quantity[] =>
-  [...text.matchAll(NUMBER)].map((m) => ({
-    value: Number(m[1].replaceAll(',', '')),
+export const findQuantities = (text: string, decimalComma = false): Quantity[] =>
+  [...text.matchAll(decimalComma ? COMMA_NUMBER : NUMBER)].map((m) => ({
+    value: Number(
+      decimalComma
+        ? m[1].replace(/[ \u00a0\u202f]/g, '').replace(',', '.')
+        : m[1].replaceAll(',', ''),
+    ),
     unit: normalUnit(m[2]),
     text: m[0].trim(),
   }));
@@ -45,8 +59,8 @@ function closeEnough(claimed: number, known: number): boolean {
  * Finds a measurement the reviewer made up. Whole numbers below ten with no unit are allowed,
  * because they usually count things ("two replicas").
  */
-function inventedNumber(text: string, known: Quantity[]): string | null {
-  for (const claim of findQuantities(text)) {
+function inventedNumber(text: string, known: Quantity[], decimalComma: boolean): string | null {
+  for (const claim of findQuantities(text, decimalComma)) {
     if (!claim.unit && Number.isInteger(claim.value) && claim.value < 10) continue;
     // "551 ms" must match a time. A count that happens to be 551 does not support it.
     const supported = known.some(
@@ -65,15 +79,15 @@ function inventedNumber(text: string, known: Quantity[]): string | null {
  */
 export function validateReview(
   response: ReviewResponse,
-  { evidence, componentIds, contextText }: ReviewContext,
+  { evidence, componentIds, contextText, decimalComma = false }: ReviewContext,
 ): { review: ReviewResponse; removed: RemovedStatement[] } {
   const byId = new Map(evidence.map((e) => [e.id, e]));
   const known = [
     ...evidence.flatMap((e) => [
-      ...findQuantities(e.text),
+      ...findQuantities(e.text, decimalComma),
       ...(e.value === undefined ? [] : [{ value: e.value, unit: e.unit ?? '', text: '' }]),
     ]),
-    ...findQuantities(contextText),
+    ...findQuantities(contextText, decimalComma),
   ];
   const removed: RemovedStatement[] = [];
 
@@ -83,7 +97,7 @@ export function validateReview(
     if (unknown) return `cites unknown evidence "${unknown}"`;
     // The rubric says what to look for. It is not proof of anything the learner did.
     if (refs.every((r) => byId.get(r)?.kind === 'rubric_item')) return 'cites only the rubric';
-    const invented = inventedNumber(text, known);
+    const invented = inventedNumber(text, known, decimalComma);
     return invented ? `states "${invented}", which is not in the evidence` : null;
   };
   const keep = (where: string, reason: string | null): boolean => {
@@ -119,13 +133,13 @@ export function validateReview(
     seen.add(a.rubricItemId);
     const unknown = a.evidenceRefs.find((r) => !byId.has(r));
     if (unknown) return keep(where, `cites unknown evidence "${unknown}"`);
-    const invented = inventedNumber(a.explanation, known);
+    const invented = inventedNumber(a.explanation, known, decimalComma);
     return keep(where, invented ? `states "${invented}", which is not in the evidence` : null);
   });
 
   const cleanText = (where: string, text: string | null): string | null => {
     if (!text) return null;
-    const invented = inventedNumber(text, known);
+    const invented = inventedNumber(text, known, decimalComma);
     return keep(where, invented ? `states "${invented}", which is not in the evidence` : null)
       ? text
       : null;

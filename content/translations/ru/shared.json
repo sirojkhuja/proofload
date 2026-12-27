@@ -1,0 +1,12 @@
+{
+  "Users get a quick answer": "Пользователи быстро получают ответ",
+  "Points measure complexity, not money.": "Баллы измеряют сложность, а не деньги.",
+  "I am not sure yet": "Пока не знаю",
+  "Weighs the costs": "Взвешивает цену решения",
+  "Written by the Proofload authors to show what a review looks like. It is about an example design, not yours, and no AI was used.": "Этот пример написали авторы Proofload, чтобы показать, как выглядит разбор. Он относится к учебной схеме, а не к вашей, и ИИ здесь не использовался.",
+  "Normal day": "Обычный день",
+  "One service instance handles 32 requests at a time and spends 5 ms of its own time on each.": "Один экземпляр сервиса обрабатывает одновременно 32 запроса и тратит на каждый 5 мс собственной работы.",
+  "Weighs the alternatives": "Взвешивает варианты",
+  "More servers": "Больше серверов",
+  "One database": "Одна база данных"
+}

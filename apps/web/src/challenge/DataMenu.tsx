@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { t } from '../app/language.ts';
 import { navigate } from '../app/router.ts';
 import { toHash } from '../playground/share.ts';
 import { download } from '../ui/download.ts';
@@ -29,7 +30,7 @@ export function DataMenu() {
       spike: 1,
       failure: null,
     };
-    navigate(`playground/${await toHash({ title: document.title, design, traffic })}`);
+    navigate(`playground/${await toHash({ title: t(document.title), design, traffic })}`);
   };
   const close = () => {
     setConfirm(null);
@@ -37,20 +38,20 @@ export function DataMenu() {
   };
   return (
     <details className="menu" ref={menu}>
-      <summary>Your data</summary>
+      <summary>{t('Your data')}</summary>
       <div className="menu-body">
-        <p className="small">Your work is saved only in this browser.</p>
+        <p className="small">{t('Your work is saved only in this browser.')}</p>
         <button
           type="button"
           onClick={() => download(`${id}-design.json`, api.getState().document)}
         >
-          Export design
+          {t('Export design')}
         </button>
         <button type="button" onClick={() => void openInPlayground()}>
-          Open a copy in the playground
+          {t('Open a copy in the playground')}
         </button>
         <button type="button" onClick={() => file.current?.click()}>
-          Import design
+          {t('Import design')}
         </button>
         <input
           ref={file}
@@ -64,9 +65,9 @@ export function DataMenu() {
             // Check the size before reading, so a huge file never reaches memory.
             const problem =
               chosen.size > 200_000
-                ? 'This file is too large to be a design.'
+                ? t('This file is too large to be a design.')
                 : api.getState().importDocument(await chosen.text());
-            setMessage(problem ?? 'Design imported. Use Undo to go back.');
+            setMessage(problem ?? t('Design imported. Use Undo to go back.'));
           }}
         />
         <button
@@ -74,18 +75,18 @@ export function DataMenu() {
           onClick={() =>
             localData.exportAll().then(
               (data) => download('proofload-data.json', data),
-              () => setMessage('This browser has no saved data to export.'),
+              () => setMessage(t('This browser has no saved data to export.')),
             )
           }
         >
-          Export everything
+          {t('Export everything')}
         </button>
         {confirm ? (
           <div className="confirm">
             <p>
               {confirm === 'reset'
-                ? 'Start again? This clears your design, answers and review. Past attempts stay.'
-                : 'Delete all saved work from this browser? This cannot be undone.'}
+                ? t('Start again? This clears your design, answers and review. Past attempts stay.')
+                : t('Delete all saved work from this browser? This cannot be undone.')}
             </p>
             <button
               type="button"
@@ -96,7 +97,7 @@ export function DataMenu() {
                     await localData.deleteAll();
                   } catch {
                     setMessage(
-                      'The saved data could not be deleted. Clear it in your browser settings.',
+                      t('The saved data could not be deleted. Clear it in your browser settings.'),
                     );
                     setConfirm(null);
                     return;
@@ -107,19 +108,19 @@ export function DataMenu() {
                 close();
               }}
             >
-              {confirm === 'reset' ? 'Start again' : 'Delete everything'}
+              {confirm === 'reset' ? t('Start again') : t('Delete everything')}
             </button>
             <button type="button" onClick={() => setConfirm(null)}>
-              Keep my work
+              {t('Keep my work')}
             </button>
           </div>
         ) : (
           <>
             <button type="button" onClick={() => setConfirm('reset')}>
-              Start this challenge again
+              {t('Start this challenge again')}
             </button>
             <button type="button" onClick={() => setConfirm('delete')}>
-              Delete all saved work
+              {t('Delete all saved work')}
             </button>
           </>
         )}

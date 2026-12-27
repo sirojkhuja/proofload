@@ -1,0 +1,20 @@
+{
+  "Slow is worse than broken": "Медленный хуже сломанного",
+  "When a component is broken, calls fail at once. When it is slow, every caller keeps a place while it waits. Soon all places are taken by requests that wait.": "Когда компонент сломан, вызовы сразу завершаются ошибкой. Когда он медленный, каждый, кто его вызвал, занимает место, пока ждёт. Вскоре все места заняты ожидающими запросами.",
+  "Then requests that do not even need the slow component fail too. One small service can stop a whole system this way.": "Тогда ошибкой завершаются и запросы, которым медленный компонент вообще не нужен. Так один небольшой сервис может остановить всю систему.",
+  "Three simple tools": "Три простых инструмента",
+  "A time limit ends the waiting. Choose it a little above the normal time of the component.": "Лимит ожидания не даёт ждать слишком долго. Выберите его чуть больше обычного времени ответа компонента.",
+  "A fallback gives a simpler answer when a part is missing. Use it only for parts that people can do without.": "Запасной ответ — это упрощённый ответ на случай, если какой-то части нет. Используйте его только для того, без чего люди могут обойтись.",
+  "A retry can hide a short problem. But each retry is extra work for a component that may already have too much.": "Повтор может скрыть короткий сбой. Но каждый повтор — это лишняя работа для компонента, который, возможно, и так перегружен.",
+  "Every page also asks for suggestions. In the middle of the test, the suggestions become 20 times slower. The second design waits at most 200 ms, and then shows the page without them.": "Каждая страница запрашивает ещё и рекомендации. В середине теста рекомендации становятся в 20 раз медленнее. Вторая схема ждёт не дольше 200 мс, а потом показывает страницу без них.",
+  "Waits as long as it takes": "Ждёт сколько придётся",
+  "Time limit and fallback": "Лимит ожидания и запасной ответ",
+  "With a time limit, the slow part stays slow, but it no longer stops the rest. Some pages miss their suggestions, and nobody sees an error.": "С лимитом ожидания медленная часть остаётся медленной, но больше не останавливает остальное. На некоторых страницах нет рекомендаций, зато никто не видит ошибку.",
+  "The payment service of a shop is slow. Is it a good idea to continue without it when it is late?": "Сервис оплаты в магазине тормозит. Стоит ли продолжать без него, если он не ответил вовремя?",
+  "Yes, the shop stays open": "Да, магазин продолжит работать",
+  "The shop would accept orders that nobody has paid for.": "Магазин принимал бы заказы, которые никто не оплатил.",
+  "No, payment is not optional": "Нет, без оплаты нельзя",
+  "A time limit is still useful, but the customer must see that the payment did not finish.": "Лимит ожидания всё равно полезен, но покупатель должен видеть, что оплата не завершилась.",
+  "Yes, if you also try again three times": "Да, если ещё и повторить три раза",
+  "Retries do not make payment optional, and trying a payment again can charge the customer twice.": "Из-за повторов оплата не становится необязательной, а повторная попытка может списать деньги с покупателя дважды."
+}

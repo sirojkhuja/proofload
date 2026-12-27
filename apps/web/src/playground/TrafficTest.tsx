@@ -1,41 +1,41 @@
 import type { Traffic } from '@proofload/challenge-schema';
-import { componentName } from '@proofload/domain';
+import { nameOf, t } from '../app/language.ts';
 import { RunControls, RunDetails, ScenarioResult } from '../challenge/Test.tsx';
 import { isStale, useWorkspace } from '../challenge/workspace.ts';
 
 const FIELDS: { key: NumberKey; label: string; help: string; min: number; max: number }[] = [
   {
     key: 'rps',
-    label: 'Requests per second',
-    help: 'From all users together.',
+    label: t('Requests per second'),
+    help: t('From all users together.'),
     min: 1,
     max: 100_000,
   },
   {
     key: 'readPercent',
-    label: 'Reads (%)',
-    help: 'The rest are writes, which change data.',
+    label: t('Reads (%)'),
+    help: t('The rest are writes, which change data.'),
     min: 0,
     max: 100,
   },
   {
     key: 'clientTimeoutMs',
-    label: 'Users wait at most (ms)',
-    help: 'A request that takes longer counts as failed.',
+    label: t('Users wait at most (ms)'),
+    help: t('A request that takes longer counts as failed.'),
     min: 10,
     max: 60_000,
   },
   {
     key: 'durationS',
-    label: 'Length of the test (s)',
-    help: 'Simulated time. A test runs much faster than this.',
+    label: t('Length of the test (s)'),
+    help: t('Simulated time. A test runs much faster than this.'),
     min: 10,
     max: 120,
   },
   {
     key: 'spike',
-    label: 'Traffic peak (times normal)',
-    help: 'Lasts for a third of the test. 1 means no peak.',
+    label: t('Traffic peak (times normal)'),
+    help: t('Lasts for a third of the test. 1 means no peak.'),
     min: 1,
     max: 100,
   },
@@ -43,9 +43,9 @@ const FIELDS: { key: NumberKey; label: string; help: string; min: number; max: n
 type NumberKey = 'rps' | 'readPercent' | 'clientTimeoutMs' | 'durationS' | 'spike';
 
 const FAILURES: Record<NonNullable<Traffic['failure']>['type'], string> = {
-  down: 'It stops working',
-  'one-down': 'One instance stops working',
-  slow: 'It becomes 20 times slower',
+  down: t('It stops working'),
+  'one-down': t('One instance stops working'),
+  slow: t('It becomes 20 times slower'),
 };
 /** Kinds that run on separate instances, so one of them can fail. */
 const HAS_INSTANCES = new Set(['service', 'worker', 'custom', 'api_gateway', 'cache']);
@@ -61,11 +61,11 @@ export function TrafficTest() {
   const broken = nodes.find((n) => n.id === failure?.componentId);
   return (
     <>
-      <h2>Test your design</h2>
+      <h2>{t('Test your design')}</h2>
       <RunControls />
       {result && stale && (
         <p className="notice">
-          These results are for an earlier version of your design or traffic.
+          {t('These results are for an earlier version of your design or traffic.')}
         </p>
       )}
       {result &&
@@ -74,7 +74,7 @@ export function TrafficTest() {
           .map((s) => <ScenarioResult key={s.id} id={s.id} />)}
 
       <section>
-        <h3>Traffic</h3>
+        <h3>{t('Traffic')}</h3>
         {FIELDS.map((f) => (
           <div key={f.key} className="field">
             <label htmlFor={`traffic-${f.key}`}>{f.label}</label>
@@ -105,9 +105,9 @@ export function TrafficTest() {
       </section>
 
       <section>
-        <h3>Break something</h3>
+        <h3>{t('Break something')}</h3>
         <div className="field">
-          <label htmlFor="failure-target">Component that fails</label>
+          <label htmlFor="failure-target">{t('Component that fails')}</label>
           <select
             id="failure-target"
             value={broken?.id ?? ''}
@@ -118,19 +118,19 @@ export function TrafficTest() {
               })
             }
           >
-            <option value="">Nothing fails</option>
+            <option value="">{t('Nothing fails')}</option>
             {nodes
               .filter((n) => n.kind !== 'client')
               .map((n) => (
                 <option key={n.id} value={n.id}>
-                  {componentName(n)}
+                  {nameOf(n)}
                 </option>
               ))}
           </select>
         </div>
         {broken && failure && (
           <div className="field">
-            <label htmlFor="failure-type">What happens to it</label>
+            <label htmlFor="failure-type">{t('What happens to it')}</label>
             <select
               id="failure-type"
               value={failure.type}
@@ -142,14 +142,16 @@ export function TrafficTest() {
               }
             >
               {(['down', 'one-down', 'slow'] as const)
-                .filter((t) => t !== 'one-down' || HAS_INSTANCES.has(broken.kind))
-                .map((t) => (
-                  <option key={t} value={t}>
-                    {FAILURES[t]}
+                .filter((type) => type !== 'one-down' || HAS_INSTANCES.has(broken.kind))
+                .map((type) => (
+                  <option key={type} value={type}>
+                    {FAILURES[type]}
                   </option>
                 ))}
             </select>
-            <p className="small">It starts after a third of the test and lasts for a third.</p>
+            <p className="small">
+              {t('It starts after a third of the test and lasts for a third.')}
+            </p>
           </div>
         )}
       </section>

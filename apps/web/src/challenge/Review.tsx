@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ANTHROPIC, ReviewError, reviewDesign, type ReviewProvider } from '@proofload/ai-review';
 import type { Solution } from '@proofload/challenge-schema';
-import { componentName, formatMetric, type EvidenceItem } from '@proofload/domain';
+import type { EvidenceItem } from '@proofload/domain';
 import { buildEvidenceRegistry, designCost } from '@proofload/evaluator';
 import type { ReviewReport, ReviewResponse } from '@proofload/review-contracts';
+import { current, isEnglish, language, nameOf, plural, showMetric, t } from '../app/language.ts';
+import { requirementLabel } from './AttemptComparison.tsx';
 import { evaluateDesign } from './compare.ts';
 import { reviewSession } from './review-session.ts';
 import { Verdict } from './Test.tsx';
@@ -16,21 +18,23 @@ export function Review() {
   if (!result || stale) {
     return (
       <>
-        <h2>Review</h2>
+        <h2>{t('Review@@step')}</h2>
         <p>
           {result
-            ? 'Your design has changed since the last test. Test it again to get a review of the current version.'
-            : 'Test your design first. The review is based on the results.'}
+            ? t(
+                'Your design has changed since the last test. Test it again to get a review of the current version.',
+              )
+            : t('Test your design first. The review is based on the results.')}
         </p>
         <button type="button" className="primary" onClick={() => setStep('test')}>
-          Go to the tests
+          {t('Go to the tests')}
         </button>
       </>
     );
   }
   return (
     <>
-      <h2>Review</h2>
+      <h2>{t('Review@@step')}</h2>
       <Verdict />
       <SelfCheck />
       <AiReview />
@@ -47,20 +51,23 @@ function SelfCheck() {
   const missing = challenge.questions.filter((q) => !answers[q.id]?.trim());
   return (
     <section>
-      <h3>Check your reasoning</h3>
+      <h3>{t('Check your reasoning')}</h3>
       {missing.length > 0 ? (
         <>
           <p>
-            Answer {missing.length === 1 ? 'the last question' : `${missing.length} more questions`}{' '}
-            to compare your reasoning and unlock the example solutions.
+            {plural(
+              missing.length,
+              'Answer the last question to compare your reasoning and unlock the example solutions.',
+              'Answer {n} more questions to compare your reasoning and unlock the example solutions.',
+            )}
           </p>
           <button type="button" onClick={() => setStep('explain')}>
-            Answer the questions
+            {t('Answer the questions')}
           </button>
         </>
       ) : (
         <>
-          <p>Compare what you wrote with what a strong answer shows.</p>
+          <p>{t('Compare what you wrote with what a strong answer shows.')}</p>
           {rubric.items.map((item) => {
             const questions = challenge.questions.filter((q) => q.rubricItemIds.includes(item.id));
             return (
@@ -70,10 +77,10 @@ function SelfCheck() {
                   <blockquote key={q.id}>{answers[q.id]}</blockquote>
                 ))}
                 <p>
-                  <strong>A strong answer:</strong> {item.strongAnswer}
+                  <strong>{t('A strong answer:')}</strong> {item.strongAnswer}
                 </p>
                 <p>
-                  <strong>Watch out for:</strong> {item.watchFor}
+                  <strong>{t('Watch out for:')}</strong> {item.watchFor}
                 </p>
               </details>
             );
@@ -101,7 +108,7 @@ function AiReview() {
   useEffect(() => () => controller.current?.abort(), []);
 
   const evidence = useMemo(
-    () => buildEvidenceRegistry({ pack, design, answers, ...result }),
+    () => buildEvidenceRegistry({ pack, design, answers, ...result, language }),
     [pack, design, answers, result],
   );
 
@@ -113,7 +120,26 @@ function AiReview() {
     try {
       const { report } = await reviewDesign(
         provider,
-        { pack, design, answers, evidence, outcome: result.outcome },
+        {
+          pack,
+          // The reviewer sees the names that the learner sees.
+          design: {
+            ...design,
+            nodes: design.nodes.map((n) => ({ ...n, label: nameOf(n) })),
+          },
+          answers,
+          evidence,
+          outcome: result.outcome,
+          ...(isEnglish
+            ? {}
+            : {
+                language: {
+                  name: current.info.englishName,
+                  number: language.number,
+                  decimalComma: language.decimalComma,
+                },
+              }),
+        },
         { designHash: result.designHash, engineVersion: result.runs[0]?.engineVersion ?? '' },
         { signal: mine.signal },
       );
@@ -124,9 +150,9 @@ function AiReview() {
       }
     } catch (failure) {
       if (!(failure instanceof ReviewError)) {
-        setError('The review could not be completed. Your design and results are safe.');
+        setError(t('The review could not be completed. Your design and results are safe.'));
       } else if (failure.code !== 'cancelled') {
-        setError(failure.message);
+        setError(t(failure.message));
         if (failure.code === 'invalid_key') {
           reviewSession.clear();
           setConnected(false);
@@ -147,14 +173,14 @@ function AiReview() {
     void reviewSession.start(key).then(start, () => {
       setBusy(false);
       setConnected(false);
-      setError('The AI review could not be loaded. Check your connection and try again.');
+      setError(t('The AI review could not be loaded. Check your connection and try again.'));
     });
   };
 
   return (
     <section>
       <h3 ref={heading} tabIndex={-1}>
-        AI review
+        {t('AI review')}
       </h3>
       {review && <Report review={review} evidence={evidence} />}
       <p role="alert" className="error">
@@ -162,14 +188,14 @@ function AiReview() {
       </p>
       {busy ? (
         <div className="running">
-          <p role="status">Reviewing your design. This can take a minute.</p>
-          <progress aria-label="Reviewing" />
+          <p role="status">{t('Reviewing your design. This can take a minute.')}</p>
+          <progress aria-label={t('Reviewing')} />
           <button type="button" onClick={() => controller.current?.abort()}>
-            Cancel
+            {t('Cancel')}
           </button>
         </div>
       ) : !answered ? (
-        <p>Answer at least one question to get an AI review of your reasoning.</p>
+        <p>{t('Answer at least one question to get an AI review of your reasoning.')}</p>
       ) : connected ? (
         <div className="button-row">
           <button
@@ -181,7 +207,7 @@ function AiReview() {
               else setConnected(false);
             }}
           >
-            {review ? 'Review again' : 'Get a review'}
+            {review ? t('Review again') : t('Get a review')}
           </button>
           <button
             type="button"
@@ -190,34 +216,40 @@ function AiReview() {
               setConnected(false);
             }}
           >
-            Forget my key
+            {t('Forget my key')}
           </button>
         </div>
       ) : (
         <form onSubmit={submit} className="key-form" autoComplete="off">
           <p>
-            An AI reviewer can assess your answers against your results. It uses your own{' '}
-            {ANTHROPIC.name} API key, and {ANTHROPIC.name} charges your account for each review.
+            {t(
+              'An AI reviewer can assess your answers against your results. It uses your own {provider} API key, and {provider} charges your account for each review.',
+              { provider: ANTHROPIC.name },
+            )}
           </p>
           <details open>
-            <summary>What happens to your key and your work</summary>
+            <summary>{t('What happens to your key and your work')}</summary>
             <ul>
               <li>
-                Your design, test results, answers and the challenge rubric go straight from this
-                browser to {ANTHROPIC.host}. Proofload has no server that sees them.
+                {t(
+                  'Your design, test results, answers and the challenge rubric go straight from this browser to {host}. Proofload has no server that sees them.',
+                  { host: ANTHROPIC.host },
+                )}
               </li>
               <li>
-                Your key stays in this tab’s memory. It is not saved, and reloading the page forgets
-                it. A malicious browser extension could still read it, so use a key with a low
-                spending limit.
+                {t(
+                  'Your key stays in this tab’s memory. It is not saved, and reloading the page forgets it. A malicious browser extension could still read it, so use a key with a low spending limit.',
+                )}
               </li>
-              <li>Leave confidential information out of your answers.</li>
+              <li>{t('Leave confidential information out of your answers.')}</li>
               <li>
-                <a href={ANTHROPIC.privacyUrl}>How {ANTHROPIC.name} handles data</a>
+                <a href={ANTHROPIC.privacyUrl}>
+                  {t('How {provider} handles data', { provider: ANTHROPIC.name })}
+                </a>
               </li>
             </ul>
           </details>
-          <label htmlFor="api-key">{ANTHROPIC.name} API key</label>
+          <label htmlFor="api-key">{t('{provider} API key', { provider: ANTHROPIC.name })}</label>
           <input
             id="api-key"
             name="api-key"
@@ -227,10 +259,10 @@ function AiReview() {
             required
           />
           <p className="small">
-            <a href={ANTHROPIC.keysUrl}>Create a key</a>
+            <a href={ANTHROPIC.keysUrl}>{t('Create a key')}</a>
           </p>
           <button type="submit" className="primary">
-            Get a review
+            {t('Get a review')}
           </button>
         </form>
       )}
@@ -241,7 +273,7 @@ function AiReview() {
           aria-expanded={example}
           onClick={() => setExample(!example)}
         >
-          {example ? 'Hide the example review' : 'See an example review'}
+          {example ? t('Hide the example review') : t('See an example review')}
         </button>
       )}
       {!review && example && <ExampleReview />}
@@ -255,7 +287,8 @@ function ExampleReview() {
   return (
     <div className="example">
       <p className="notice">
-        <strong>Example.</strong> {sampleReview.note} The design: {about?.title.toLowerCase()}.
+        <strong>{t('Example.')}</strong> {sampleReview.note}{' '}
+        {t('The design: “{title}”.', { title: about?.title ?? '' })}
       </p>
       <Report review={sampleReview.review} />
     </div>
@@ -263,10 +296,16 @@ function ExampleReview() {
 }
 
 const STATUS_TEXT = {
-  addressed: 'Covered',
-  partially_addressed: 'Partly covered',
-  not_addressed: 'Not covered',
-  unclear: 'Unclear',
+  addressed: t('Covered'),
+  partially_addressed: t('Partly covered'),
+  not_addressed: t('Not covered'),
+  unclear: t('Unclear'),
+} as const;
+const SEVERITY_TEXT = {
+  critical: t('critical'),
+  high: t('high'),
+  medium: t('medium'),
+  low: t('low'),
 } as const;
 
 /** `evidence` is left out for the example, which is about a different design. */
@@ -280,14 +319,14 @@ function Report({
   const pack = useWorkspace((w) => w.pack);
   const design = useWorkspace((w) => w.document.design);
   const highlight = useWorkspace((w) => w.highlight);
-  const nameOf = (id: string) => {
+  const nameFor = (id: string) => {
     const node = design.nodes.find((n) => n.id === id);
-    return node ? componentName(node) : id;
+    return node ? nameOf(node) : id;
   };
   return (
     <div className="report">
       {review.summary && <p className="lead">{review.summary}</p>}
-      {review.strengths.length > 0 && <h4>What works</h4>}
+      {review.strengths.length > 0 && <h4>{t('What works')}</h4>}
       {review.strengths.map((s) => (
         <article key={s.title}>
           <h5>{s.title}</h5>
@@ -295,21 +334,21 @@ function Report({
           <Evidence refs={s.evidenceRefs} evidence={evidence} />
         </article>
       ))}
-      {review.findings.length > 0 && <h4>What to look at</h4>}
+      {review.findings.length > 0 && <h4>{t('What to look at')}</h4>}
       {review.findings.map((f) => (
         <article key={f.title} className={`finding ${f.severity}`}>
           <h5>
-            {f.title} <span className="tag">{f.severity}</span>
+            {f.title} <span className="tag">{SEVERITY_TEXT[f.severity]}</span>
           </h5>
           <p>{f.explanation}</p>
           {f.suggestedImprovement && (
             <p>
-              <strong>Try this:</strong> {f.suggestedImprovement}
+              <strong>{t('Try this:')}</strong> {f.suggestedImprovement}
             </p>
           )}
           {f.tradeoff && (
             <p>
-              <strong>The trade-off:</strong> {f.tradeoff}
+              <strong>{t('The trade-off:')}</strong> {f.tradeoff}
             </p>
           )}
           <Evidence refs={f.evidenceRefs} evidence={evidence} />
@@ -319,12 +358,14 @@ function Report({
               className="link"
               onClick={() => highlight(f.affectedComponentIds)}
             >
-              Show {f.affectedComponentIds.map(nameOf).join(' and ')} on the diagram
+              {t('Show on the diagram: {names}', {
+                names: f.affectedComponentIds.map(nameFor).join(', '),
+              })}
             </button>
           )}
         </article>
       ))}
-      {review.rubricAssessments.length > 0 && <h4>Your reasoning</h4>}
+      {review.rubricAssessments.length > 0 && <h4>{t('Your reasoning')}</h4>}
       <dl>
         {review.rubricAssessments.map((a) => (
           <div key={a.rubricItemId}>
@@ -338,20 +379,26 @@ function Report({
       </dl>
       {review.nextExperiment && (
         <p>
-          <strong>Next experiment:</strong> {review.nextExperiment}
+          <strong>{t('Next experiment:')}</strong> {review.nextExperiment}
         </p>
       )}
       {review.nextQuestion && (
         <p>
-          <strong>Think about this:</strong> {review.nextQuestion}
+          <strong>{t('Think about this:')}</strong> {review.nextQuestion}
         </p>
       )}
       {'model' in review && (
         <p className="small">
-          Written by {review.model}. AI can be wrong, and it does not decide whether your design
-          passes.
+          {t(
+            'Written by {model}. AI can be wrong, and it does not decide whether your design passes.',
+            { model: review.model },
+          )}
           {review.removedCount > 0 &&
-            ` ${review.removedCount} statement${review.removedCount > 1 ? 's were' : ' was'} left out because the evidence did not support ${review.removedCount > 1 ? 'them' : 'it'}.`}
+            ` ${plural(
+              review.removedCount,
+              '{n} statement was left out because the evidence did not support it.',
+              '{n} statements were left out because the evidence did not support them.',
+            )}`}
         </p>
       )}
     </div>
@@ -363,10 +410,12 @@ function Evidence({ refs, evidence }: { refs: string[]; evidence?: EvidenceItem[
   if (items.length === 0) return null;
   return (
     <details className="evidence">
-      <summary>Evidence</summary>
+      <summary>{t('Evidence')}</summary>
       <ul className="small">
         {items.map((e) => (
-          <li key={e.id}>{e.kind === 'learner_answer' ? `You wrote: “${e.text}”` : e.text}</li>
+          <li key={e.id}>
+            {e.kind === 'learner_answer' ? t('You wrote: “{text}”', { text: e.text }) : e.text}
+          </li>
         ))}
       </ul>
     </details>
@@ -378,18 +427,20 @@ function Solutions() {
   const unlocked = useWorkspace((w) => w.solutionsUnlocked);
   return (
     <section>
-      <h3>Example solutions</h3>
+      <h3>{t('Example solutions')}</h3>
       {unlocked ? (
         <>
           <p>
-            These are two designs that meet the targets. Yours can be different and still be right.
+            {t(
+              'These are two designs that meet the targets. Yours can be different and still be right.',
+            )}
           </p>
           {solutions.map((s) => (
             <SolutionCard key={s.id} solution={s} />
           ))}
         </>
       ) : (
-        <p>They open after you test a design and answer the questions.</p>
+        <p>{t('They open after you test a design and answer the questions.')}</p>
       )}
     </section>
   );
@@ -426,19 +477,19 @@ function SolutionCard({ solution }: { solution: Solution }) {
       {solution.explanation.map((p) => (
         <p key={p}>{p}</p>
       ))}
-      <h4>Choose it when</h4>
+      <h4>{t('Choose it when')}</h4>
       <ul>
         {solution.preferWhen.map((p) => (
           <li key={p}>{p}</li>
         ))}
       </ul>
-      <h4>What it costs you</h4>
+      <h4>{t('What it costs you')}</h4>
       <ul>
         {solution.tradeoffs.map((p) => (
           <li key={p}>{p}</li>
         ))}
       </ul>
-      <h4>Not tested here</h4>
+      <h4>{t('Not tested here')}</h4>
       <ul>
         {solution.notModelled.map((p) => (
           <li key={p}>{p}</li>
@@ -446,12 +497,12 @@ function SolutionCard({ solution }: { solution: Solution }) {
       </ul>
       {comparison && (
         <table>
-          <caption>The same tests and random seeds on both designs</caption>
+          <caption>{t('The same tests and random seeds on both designs')}</caption>
           <thead>
             <tr>
-              <th scope="col">Target</th>
-              <th scope="col">Yours</th>
-              <th scope="col">This one</th>
+              <th scope="col">{t('Target')}</th>
+              <th scope="col">{t('Yours')}</th>
+              <th scope="col">{t('This one')}</th>
             </tr>
           </thead>
           <tbody>
@@ -460,17 +511,19 @@ function SolutionCard({ solution }: { solution: Solution }) {
                 (r) =>
                   r.requirementId === theirs.requirementId && r.scenarioId === theirs.scenarioId,
               );
-              const show = (r: typeof yours) =>
-                r?.actual === undefined
-                  ? r?.status === 'not_applicable'
-                    ? 'Not needed'
-                    : 'Nothing measured'
-                  : `${formatMetric({ key: r.target.metric, value: r.actual })}${r.status === 'fail' ? ' (missed)' : ''}`;
+              const show = (r: typeof yours) => {
+                if (r?.actual === undefined) {
+                  return r?.status === 'not_applicable' ? t('Not needed') : t('Nothing measured');
+                }
+                const value = showMetric({ key: r.target.metric, value: r.actual });
+                return r.status === 'fail' ? t('{value} (missed)', { value }) : value;
+              };
               const scenario = pack.scenarios.find((s) => s.id === theirs.scenarioId);
               return (
                 <tr key={`${theirs.requirementId}-${theirs.scenarioId}`}>
                   <th scope="row">
-                    {theirs.label} <span className="small">{scenario?.title}</span>
+                    {requirementLabel(pack, theirs)}{' '}
+                    <span className="small">{scenario?.title}</span>
                   </th>
                   <td>{show(yours)}</td>
                   <td>{show(theirs)}</td>
@@ -478,18 +531,20 @@ function SolutionCard({ solution }: { solution: Solution }) {
               );
             })}
             <tr>
-              <th scope="row">Complexity points</th>
+              <th scope="row">{t('Complexity points')}</th>
               <td>{designCost(pack.challenge, design)}</td>
               <td>{designCost(pack.challenge, solution.design)}</td>
             </tr>
           </tbody>
         </table>
       )}
-      {state === 'failed' && <p className="error">The comparison did not finish. Try again.</p>}
+      {state === 'failed' && (
+        <p className="error">{t('The comparison did not finish. Try again.')}</p>
+      )}
       <div className="button-row">
         {!comparison && (
           <button type="button" onClick={() => void compare()} disabled={state === 'running'}>
-            {state === 'running' ? 'Running the same tests…' : 'Compare with yours'}
+            {state === 'running' ? t('Running the same tests…') : t('Compare with yours')}
           </button>
         )}
         <button
@@ -499,7 +554,7 @@ function SolutionCard({ solution }: { solution: Solution }) {
             setStep('design');
           }}
         >
-          Open on the canvas
+          {t('Open on the canvas')}
         </button>
       </div>
     </details>

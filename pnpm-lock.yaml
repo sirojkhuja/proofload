@@ -38,6 +38,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fontsource-variable/golos-text':
+        specifier: 6.0.0
+        version: 6.0.0
       '@fontsource-variable/schibsted-grotesk':
         specifier: 6.0.0
         version: 6.0.0
@@ -222,6 +225,9 @@ packages:
   '@babel/runtime@7.29.20':
     resolution: {integrity: sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ==}
     engines: {node: '>=6.9.0'}
+
+  '@fontsource-variable/golos-text@6.0.0':
+    resolution: {integrity: sha512-yNso1LPAPR9PyX9bzgVTIIrLKGxIXoMTivdr6wP1rBCxVDSUOlNBFpAzrfmkMi8lKpUBc0cUGr+eXedF1m3kIw==}
 
   '@fontsource-variable/schibsted-grotesk@6.0.0':
     resolution: {integrity: sha512-T95wOvhqQ7mWtPRVwMGatXC+76OEEqo3iYUDdftXa/GTsUo85ybDHL5MtzfmKxnEyFtU076nkB+ZKFWp53zYUw==}
@@ -1112,6 +1118,8 @@ snapshots:
       playwright-core: 1.66.1
 
   '@babel/runtime@7.29.20': {}
+
+  '@fontsource-variable/golos-text@6.0.0': {}
 
   '@fontsource-variable/schibsted-grotesk@6.0.0': {}
 

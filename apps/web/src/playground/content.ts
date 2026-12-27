@@ -1,5 +1,6 @@
 import { loadPlayground } from '@proofload/challenge-loader';
 import {
+  localize,
   trafficScenarios,
   type ChallengePackage,
   type Playground,
@@ -9,12 +10,13 @@ import type { Architecture, ParamValue } from '@proofload/domain';
 import { PLAYGROUND_PREFIX, type Draft } from '@proofload/persistence';
 import { engineDefault } from '@proofload/simulator-adapter';
 import data from '../../../../content/playground/playground.json';
+import { t } from '../app/language.ts';
 import { wrapDesign } from '../challenge/workspace.ts';
 
 const loaded = loadPlayground(data);
 // CI validates this file, so this only happens while someone edits it.
 if (!loaded.ok) throw new Error(loaded.issues.map((i) => `${i.pointer}: ${i.message}`).join('\n'));
-export const playground: Playground = loaded.playground;
+export const playground: Playground = localize(loaded.playground, t);
 
 const ID = 'playground';
 const VERSION = '1.0.0';
@@ -28,7 +30,7 @@ export const playgroundPack = (design: Architecture, traffic: Traffic): Challeng
     schemaVersion: 1,
     id: ID,
     version: VERSION,
-    title: 'Playground',
+    title: t('Playground'),
     summary: '',
     difficulty: 'beginner',
     estimatedMinutes: 5,
@@ -87,7 +89,7 @@ export function withAllSettings(design: Architecture): Architecture {
   return { ...design, nodes };
 }
 
-export function newDraft(design: Architecture, traffic: Traffic, title = design.name): Draft {
+export function newDraft(design: Architecture, traffic: Traffic, title = t(design.name)): Draft {
   const document = { ...wrapDesign(ID, VERSION, withAllSettings(design)), title };
   return {
     challengeId: `${PLAYGROUND_PREFIX}${document.id}`,

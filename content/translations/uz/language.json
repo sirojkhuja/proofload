@@ -1,0 +1,10 @@
+{
+  "name": "Oʻzbekcha",
+  "englishName": "Uzbek",
+  "locale": "uz",
+  "numbers": {
+    "group": " ",
+    "decimal": ","
+  },
+  "reviewed": false
+}

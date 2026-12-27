@@ -1,5 +1,6 @@
 import type { ScenarioFile } from '@proofload/challenge-schema';
 import type { Architecture, SimulationEvidence } from '@proofload/domain';
+import { message as translate, t } from '../app/language.ts';
 import type { SimulateReply, SimulateRequest } from './simulate.worker.ts';
 
 const TIMEOUT_MS = 60_000;
@@ -21,11 +22,16 @@ function simulate(
     const fail = (message: string) => finish(() => reject(new Error(message)));
     const cancel = () => finish(() => reject(new DOMException('Cancelled', 'AbortError')));
     const timer = setTimeout(
-      () => fail(`"${scenario.title}" took longer than a minute, so it was stopped.`),
+      () =>
+        fail(
+          t('"{scenario}" took longer than a minute, so it was stopped.', {
+            scenario: translate(scenario.title),
+          }),
+        ),
       TIMEOUT_MS,
     );
     signal.addEventListener('abort', cancel);
-    worker.onerror = () => fail('The simulator could not start. Reload the page and try again.');
+    worker.onerror = () => fail(t('The simulator could not start. Reload the page and try again.'));
     worker.onmessage = ({ data }: MessageEvent<SimulateReply>) => {
       if (data.type === 'progress') onProgress(data.share);
       else if (data.type === 'done') finish(() => resolve(data.run));

@@ -28,6 +28,7 @@ import {
 import { Store, type Attempt, type Draft, type TestResult } from '@proofload/persistence';
 import type { ReviewReport } from '@proofload/review-contracts';
 import { ENGINE_VERSION, scenarioApplies } from '@proofload/simulator-adapter';
+import { t } from '../app/language.ts';
 import { simulateAll } from '../workers/simulate.ts';
 
 export type Step = 'brief' | 'design' | 'test' | 'explain' | 'review';
@@ -288,11 +289,12 @@ export function createWorkspace(
       },
       connect: (from, to) => {
         const { edges, nodes } = get().document.design;
-        if (from === to) return 'A component cannot connect to itself.';
-        if (nodes.find((n) => n.id === to)?.kind === 'client') return 'Users only send requests.';
+        if (from === to) return t('A component cannot connect to itself.');
+        if (nodes.find((n) => n.id === to)?.kind === 'client')
+          return t('Users only send requests.');
         if (edges.some((e) => e.from === from && e.to === to))
-          return 'These are already connected.';
-        if (edges.length >= DESIGN_LIMITS.edges) return 'This design has too many connections.';
+          return t('These are already connected.');
+        if (edges.length >= DESIGN_LIMITS.edges) return t('This design has too many connections.');
         const connection: Connection = { from, to };
         edit((d) => d.edges.push(connection), {
           selection: { type: 'connection', id: connectionId(connection) },
@@ -357,17 +359,18 @@ export function createWorkspace(
       replaceDesign: (next) =>
         edit((d) => Object.assign(d, structuredClone(next)), { selection: null, highlighted: [] }),
       importDocument: (text) => {
-        if (text.length > DESIGN_LIMITS.fileBytes) return 'This file is too large to be a design.';
+        if (text.length > DESIGN_LIMITS.fileBytes)
+          return t('This file is too large to be a design.');
         let data: unknown;
         try {
           data = JSON.parse(text);
         } catch {
-          return 'This file is not valid JSON.';
+          return t('This file is not valid JSON.');
         }
         const parsed = designDocumentSchema.safeParse(data);
-        if (!parsed.success) return 'This file is not a Proofload design.';
+        if (!parsed.success) return t('This file is not a Proofload design.');
         if (!playground && parsed.data.challengeId !== challenge.id) {
-          return `This design is for another challenge (${parsed.data.challengeId}).`;
+          return t('This design is for another challenge ({id}).', { id: parsed.data.challengeId });
         }
         get().replaceDesign(parsed.data.design);
         return null;
@@ -385,7 +388,7 @@ export function createWorkspace(
         const { design } = document;
         const rules = checks(design);
         if (rules.some((r) => r.ruleId === 'engine-valid' && r.status === 'fail')) {
-          set({ runError: 'Fix the problems in the diagram before you test it.' });
+          set({ runError: t('Fix the problems in the diagram before you test it.') });
           return;
         }
         const mine = new AbortController();

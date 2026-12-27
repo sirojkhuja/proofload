@@ -80,7 +80,7 @@ test('shows supported findings, drops invented ones and never stores the key', a
   expect(requests).toHaveLength(1);
   expect(requests[0].url + requests[0].body).not.toContain(KEY);
 
-  await page.getByRole('button', { name: /Show Link database on the diagram/ }).click();
+  await page.getByRole('button', { name: /Show on the diagram: Link database/ }).click();
   await expect(page.locator('.node.highlighted')).toContainText('Link database');
 
   await page.waitForTimeout(800);

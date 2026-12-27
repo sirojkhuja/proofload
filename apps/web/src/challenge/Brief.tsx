@@ -1,8 +1,15 @@
 import { Fragment } from 'react';
-import { METRICS, formatMetric } from '@proofload/domain';
+import { METRICS, type MetricKey } from '@proofload/domain';
 import { Link } from '../app/App.tsx';
+import { plural, showMetric, t } from '../app/language.ts';
 import { lessons } from '../app/lessons.ts';
 import { useWorkspace } from './workspace.ts';
+
+/** Such as "at most 200 ms". */
+export function limit(operator: 'lte' | 'gte', key: MetricKey, amount: number): string {
+  const value = showMetric({ key, value: amount });
+  return operator === 'lte' ? t('at most {value}', { value }) : t('at least {value}', { value });
+}
 
 export function Brief() {
   const { challenge, scenarios } = useWorkspace((w) => w.pack);
@@ -15,38 +22,47 @@ export function Brief() {
 
   return (
     <>
-      <h2>The problem</h2>
+      <h2>{t('The problem')}</h2>
       {challenge.brief.map((p) => (
         <p key={p}>{p}</p>
       ))}
-      <h3>It must</h3>
+      <h3>{t('It must')}</h3>
       <ul>
         {challenge.requirements.functional.map((r) => (
           <li key={r}>{r}</li>
         ))}
       </ul>
-      <h3>Targets</h3>
+      <h3>{t('Targets')}</h3>
       <ul className="targets">
         {challenge.requirements.nonFunctional.map((r) => (
           <li key={r.id}>
             <strong>{r.label}</strong>
             <span>
-              {METRICS[r.metric].label}: {r.operator === 'lte' ? 'at most' : 'at least'}{' '}
-              {formatMetric({ key: r.metric, value: r.value })}
+              {t(METRICS[r.metric].label)}: {limit(r.operator, r.metric, r.value)}
             </span>
-            <span className="small">Tested in: {r.scenarios.map(titleOf).join(', ')}</span>
+            <span className="small">
+              {t('Tested in: {scenarios}', { scenarios: r.scenarios.map(titleOf).join(', ') })}
+            </span>
           </li>
         ))}
         <li>
-          <strong>The design stays simple</strong>
-          <span>At most {challenge.requirements.budgetPoints} complexity points</span>
+          <strong>{t('The design stays simple')}</strong>
+          <span>
+            {plural(
+              challenge.requirements.budgetPoints,
+              'At most {n} complexity point',
+              'At most {n} complexity points',
+            )}
+          </span>
         </li>
       </ul>
-      <h3>Traffic</h3>
+      <h3>{t('Traffic')}</h3>
       <p>{challenge.traffic.description}</p>
 
       <fieldset className="choices">
-        <legend>Before you start: {challenge.prediction.prompt}</legend>
+        <legend>
+          {t('Before you start: {question}', { question: challenge.prediction.prompt })}
+        </legend>
         {challenge.prediction.options.map((o) => (
           <label key={o.id} className="check">
             <input
@@ -60,16 +76,16 @@ export function Brief() {
         ))}
       </fieldset>
       <button type="button" className="primary" onClick={() => setStep('test')}>
-        Test the starting design
+        {t('Test the starting design')}
       </button>
 
       {related.length > 0 && (
         <p>
-          New to this topic? Read{' '}
+          {t('New to this topic? Read:')}{' '}
           {related.map((l, i) => (
             <Fragment key={l.id}>
-              {i > 0 && ' or '}
-              <Link to={`lessons/${l.id}/`}>{l.title}</Link>
+              {i > 0 && ', '}
+              <Link to={`lessons/${l.id}/`}>{t(l.title)}</Link>
             </Fragment>
           ))}
           .
@@ -77,7 +93,7 @@ export function Brief() {
       )}
 
       <details>
-        <summary>Assumptions</summary>
+        <summary>{t('Assumptions')}</summary>
         <ul>
           {challenge.assumptions.map((a) => (
             <li key={a}>{a}</li>
@@ -85,7 +101,7 @@ export function Brief() {
         </ul>
       </details>
       <details>
-        <summary>What you can ignore</summary>
+        <summary>{t('What you can ignore')}</summary>
         <ul>
           {challenge.outOfScope.map((a) => (
             <li key={a}>{a}</li>
@@ -93,7 +109,7 @@ export function Brief() {
         </ul>
       </details>
       <details>
-        <summary>What you will learn</summary>
+        <summary>{t('What you will learn')}</summary>
         <ul>
           {challenge.learningObjectives.map((a) => (
             <li key={a}>{a}</li>

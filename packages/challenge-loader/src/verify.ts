@@ -10,6 +10,7 @@ import {
 import { validateReview } from '@proofload/review-contracts';
 import { runScenario, scenarioApplies } from '@proofload/simulator-adapter';
 import type { ContentIssue } from './load.ts';
+import { unknownSentences } from './sentences.ts';
 
 export interface Evaluation {
   rules: RuleResult[];
@@ -96,6 +97,14 @@ export async function verifyOutcomes(
         surprising.length ? `also failed: ${surprising.join(', ')}` : '',
       ].filter(Boolean);
       issues.push({ file: `flawed/${f.id}.json`, pointer: '/expected', message: parts.join('; ') });
+    }
+  }
+  const own = new Set(pack.scenarios.flatMap((s) => s.limitations));
+  for (const { id, type, evaluation } of evaluations) {
+    for (const text of unknownSentences(evaluation).filter((s) => !own.has(s))) {
+      const file = `${type === 'flawed' ? 'flawed' : 'solutions'}/${id}.json`;
+      const message = `causes a message that cannot be translated. Add it to messages.ts: ${text}`;
+      issues.push({ file, pointer: '/design', message });
     }
   }
   // The example must meet the same standard as a real review.

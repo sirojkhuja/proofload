@@ -26,6 +26,7 @@ export async function reviewDesign(
     evidence: visibleEvidence(input.evidence, mode),
     componentIds: input.design.nodes.map((n) => n.id),
     contextText: quotableText(input),
+    decimalComma: input.language?.decimalComma,
   });
   // Nothing useful survived, so showing the rest would look like a review without being one.
   if (review.findings.length + review.strengths.length + review.rubricAssessments.length === 0) {

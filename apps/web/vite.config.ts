@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
-import { pages, type Page } from './pages.ts';
+import { siteLanguages, type Page, type SiteLanguage } from './pages.ts';
 
 const base = process.env.BASE_PATH ?? '/';
 const site = process.env.SITE_URL ?? 'http://localhost:4173';
@@ -21,14 +21,26 @@ const policy = [
   "form-action 'none'",
 ].join('; ');
 
+const [english] = siteLanguages;
+
 const escape = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
-function render(html: string, page: Page): string {
-  const url = `${site}${base}${page.path}`;
+/** Tells search engines which pages are the same page in another language. */
+const alternates = (path: string) =>
+  [...siteLanguages, { prefix: '', locale: 'x-default' }]
+    .map(
+      ({ prefix, locale }) =>
+        `<link rel="alternate" hreflang="${locale}" href="${site}${base}${prefix}${path}" />`,
+    )
+    .join('\n    ');
+
+function render(html: string, page: Page, language: SiteLanguage): string {
+  const url = `${site}${base}${language.prefix}${page.path}`;
   const head = `<title>${escape(page.title)}</title>
     <meta name="description" content="${escape(page.description)}" />
     <link rel="canonical" href="${url}" />
+    ${alternates(page.path)}
     <meta property="og:type" content="website" />
     <meta property="og:title" content="${escape(page.title)}" />
     <meta property="og:description" content="${escape(page.description)}" />
@@ -36,7 +48,9 @@ function render(html: string, page: Page): string {
     <meta property="og:image" content="${site}${base}social.png" />
     <meta property="og:image:alt" content="Proofload: learn system design by testing it" />
     <meta name="twitter:card" content="summary_large_image" />`;
-  return html.replace('<!--head-->', head);
+  return html
+    .replace('<!--head-->', head)
+    .replace('<html lang="en">', `<html lang="${language.locale}">`);
 }
 
 function staticPages(): Plugin {
@@ -50,7 +64,7 @@ function staticPages(): Plugin {
       order: 'post',
       handler: (html, { server }) =>
         server
-          ? render(html, pages[0])
+          ? render(html, english.pages[0], english)
           : html.replace(
               '<meta charset="utf-8" />',
               `<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="${policy}" />`,
@@ -60,13 +74,20 @@ function staticPages(): Plugin {
       const index = bundle['index.html'];
       if (index?.type !== 'asset') return;
       const template = String(index.source);
-      for (const page of pages) {
-        mkdirSync(join(outDir, page.path), { recursive: true });
-        writeFileSync(join(outDir, page.path, 'index.html'), render(template, page));
+      for (const language of siteLanguages) {
+        for (const page of language.pages) {
+          const folder = join(outDir, language.prefix, page.path);
+          mkdirSync(folder, { recursive: true });
+          writeFileSync(join(folder, 'index.html'), render(template, page, language));
+        }
       }
       const missing = { path: '', title: 'Page not found | Proofload', description: '' };
-      writeFileSync(join(outDir, '404.html'), render(template, missing));
-      const urls = pages.map((p) => `  <url><loc>${site}${base}${p.path}</loc></url>`).join('\n');
+      writeFileSync(join(outDir, '404.html'), render(template, missing, english));
+      const urls = siteLanguages
+        .flatMap(({ prefix, pages }) =>
+          pages.map((p) => `  <url><loc>${site}${base}${prefix}${p.path}</loc></url>`),
+        )
+        .join('\n');
       writeFileSync(
         join(outDir, 'sitemap.xml'),
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,

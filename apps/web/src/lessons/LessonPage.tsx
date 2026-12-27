@@ -1,20 +1,28 @@
-import { useState } from 'react';
-import type { Lesson } from '@proofload/challenge-schema';
-import { METRICS, formatMetric } from '@proofload/domain';
+import { use, useMemo, useState } from 'react';
+import { localize, type Lesson } from '@proofload/challenge-schema';
+import { METRICS } from '@proofload/domain';
 import { Link } from '../app/App.tsx';
 import { catalogue } from '../app/catalogue.ts';
+import { loadTexts, plural, showMetric, t } from '../app/language.ts';
 import { lessons } from '../app/lessons.ts';
 import { navigate } from '../app/router.ts';
 import { toHash } from '../playground/share.ts';
 import { StatusIcon } from '../ui/icons.tsx';
 
-export default function LessonPage({ lesson }: { lesson: Lesson }) {
+export default function LessonPage({ lesson: english }: { lesson: Lesson }) {
+  use(loadTexts(`lessons/${english.id}`));
+  const lesson = useMemo(() => localize(english, t), [english]);
   const next = lessons.find((l) => l.order === lesson.order + 1);
   return (
     <main id="main" className="lesson">
       <header>
         <p className="small">
-          Lesson {lesson.order} of {lessons.length}, about {lesson.minutes} minutes
+          {plural(
+            lesson.minutes,
+            'Lesson {order} of {total}, about {n} minute',
+            'Lesson {order} of {total}, about {n} minutes',
+            { order: lesson.order, total: lessons.length },
+          )}
         </p>
         <h1>{lesson.title}</h1>
         <p className="lead">{lesson.summary}</p>
@@ -30,7 +38,7 @@ export default function LessonPage({ lesson }: { lesson: Lesson }) {
       <Experiment experiment={lesson.experiment} />
       <Question question={lesson.question} />
       <section>
-        <h2>Use it</h2>
+        <h2>{t('Use it')}</h2>
         <ul className="lesson-links">
           {lesson.challenges.map((id) => {
             const challenge = catalogue.find((c) => c.id === id);
@@ -46,7 +54,7 @@ export default function LessonPage({ lesson }: { lesson: Lesson }) {
         </ul>
         {next && (
           <p>
-            Next lesson: <Link to={`lessons/${next.id}/`}>{next.title}</Link>
+            {t('Next lesson:')} <Link to={`lessons/${next.id}/`}>{t(next.title)}</Link>
           </p>
         )}
       </section>
@@ -61,17 +69,17 @@ function Experiment({ experiment }: { experiment: Lesson['experiment'] }) {
     const find = (metric: typeof key) => variant.measured.find((m) => m.metric === metric);
     // Without replacement answers, every successful answer is a complete one.
     const found = find(key) ?? (key === 'full_answer_rate' ? find('success_rate') : undefined);
-    return found ? formatMetric({ key, value: found.value }) : 'No queue';
+    return found ? showMetric({ key, value: found.value }) : t('No queue');
   };
   const open = async ({ title, design }: typeof before) =>
     navigate(`playground/${await toHash({ title, design, traffic })}`);
   return (
     <section>
-      <h2>See it happen</h2>
+      <h2>{t('See it happen')}</h2>
       <p>{experiment.intro}</p>
       <div className="table-scroll">
         <table>
-          <caption>Measured in the simulator</caption>
+          <caption>{t('Measured in the simulator')}</caption>
           <thead>
             <tr>
               <td />
@@ -82,7 +90,7 @@ function Experiment({ experiment }: { experiment: Lesson['experiment'] }) {
           <tbody>
             {keys.map((key) => (
               <tr key={key}>
-                <th scope="row">{METRICS[key].label}</th>
+                <th scope="row">{t(METRICS[key].label)}</th>
                 <td>{cell(before, key)}</td>
                 <td>{cell(after, key)}</td>
               </tr>
@@ -94,7 +102,7 @@ function Experiment({ experiment }: { experiment: Lesson['experiment'] }) {
       <div className="button-row">
         {[before, after].map((v) => (
           <button key={v.title} type="button" onClick={() => void open(v)}>
-            Try “{v.title}” in the playground
+            {t('Try “{title}” in the playground', { title: v.title })}
           </button>
         ))}
       </div>
@@ -107,7 +115,7 @@ function Question({ question }: { question: Lesson['question'] }) {
   const answer = question.options.find((o) => o.id === chosen);
   return (
     <section>
-      <h2>Check yourself</h2>
+      <h2>{t('Check yourself')}</h2>
       <fieldset className="choices">
         <legend>{question.prompt}</legend>
         {question.options.map((o) => (
@@ -127,7 +135,8 @@ function Question({ question }: { question: Lesson['question'] }) {
           <p className="row">
             <StatusIcon status={answer.correct ? 'pass' : 'fail'} />
             <span>
-              <strong>{answer.correct ? 'Correct.' : 'Not quite.'}</strong> {answer.explanation}
+              <strong>{answer.correct ? t('Correct.') : t('Not quite.')}</strong>{' '}
+              {answer.explanation}
             </span>
           </p>
         )}

@@ -8,6 +8,7 @@ Thank you for helping. You do not need to know the whole codebase, and you can c
 | --------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Fix a mistake in a challenge            | Edit the file in `content/challenges` and open a pull request                                |
 | Write a challenge                       | [Authoring guide](docs/authoring/README.md). Propose it in an issue first                    |
+| Add or improve a language               | [Translation guide](docs/translating/README.md). No code needed                              |
 | Review the labels in the evaluation set | [Evaluation guide](evals/README.md)                                                          |
 | Fix a bug or add a feature              | [Open issues](https://github.com/sirojkhuja/proofload/issues). For a large change, ask first |
 
@@ -29,6 +30,7 @@ Open the address it prints. No API key is needed.
 ```sh
 pnpm check                  # format, lint, types and unit tests
 pnpm challenges:validate    # runs every challenge through the simulator
+pnpm translations           # finds mistakes in translations
 pnpm evals:check            # confirms the evaluation cases
 pnpm test:e2e               # browser tests, using your installed Chrome
 ```
@@ -41,6 +43,7 @@ CI runs all of these on every pull request.
 | ---------------------------- | ------------------------------------------------ |
 | `apps/web`                   | The website                                      |
 | `content/challenges`         | Challenges, as JSON files                        |
+| `content/translations`       | One folder for each language                     |
 | `packages/domain`            | Shared types: designs, metrics and evidence      |
 | `packages/challenge-schema`  | The format of challenge files                    |
 | `packages/challenge-loader`  | Loads and verifies challenges                    |

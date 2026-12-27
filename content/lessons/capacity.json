@@ -168,7 +168,7 @@
         }
       ]
     },
-    "conclusion": "The database is only 25% too small, but almost every request fails. The line grows until users give up before it is their turn."
+    "conclusion": "Only 25% more reads arrive than the database can handle, but almost every request fails. The line grows until users give up before it is their turn."
   },
   "question": {
     "prompt": "A service handles 50 requests at once, and each takes 100 ms. How many can it serve per second?",

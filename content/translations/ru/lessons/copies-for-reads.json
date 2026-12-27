@@ -1,0 +1,19 @@
+{
+  "Two kinds of copies": "Два вида копий",
+  "A cache remembers answers in memory. It is very fast, but it can only answer what somebody asked before.": "Кэш хранит ответы в памяти. Он очень быстрый, но может ответить только на то, о чём уже спрашивали.",
+  "A read replica is a full copy of the database. It can answer everything, but it is as slow as the database and costs about as much.": "Реплика для чтения — это полная копия базы данных. Она может ответить на всё, но работает не быстрее базы и стоит примерно столько же.",
+  "What you must still ask": "О чём ещё нужно спросить себя",
+  "A cache that answers 90% of the reads leaves 10% for the database. If the cache fails, the database suddenly receives ten times more. Can it survive that?": "Если кэш отвечает на 90% чтений, базе данных остаётся 10%. Если кэш откажет, база внезапно получит в десять раз больше. Выдержит ли она?",
+  "Every copy can be a little old. Decide for each kind of data how old is acceptable.": "Любая копия может немного отставать. Для каждого вида данных решите, какое отставание приемлемо.",
+  "6,000 requests per second, and 98% of them are reads. The database can serve about 2,000. The second design adds a cache that answers 90% of the reads.": "6 000 запросов в секунду, и 98% из них — чтения. База данных может обслужить около 2 000. Во второй схеме добавлен кэш, который отвечает на 90% чтений.",
+  "No cache": "Без кэша",
+  "With a cache": "С кэшем",
+  "The cache makes a hopeless design work. In the playground, let the cache fail during the test and see what is left of it.": "С кэшем безнадёжная схема начинает работать. В песочнице сломайте кэш во время теста и посмотрите, что от неё останется.",
+  "A cache answers 95% of the reads. It fails. How much more work does the database get?": "Кэш отвечает на 95% чтений. Он отказывает. Насколько больше работы получит база данных?",
+  "5% more": "На 5% больше",
+  "The database did 5% of the reads. Now it has to do all of them.": "База данных выполняла 5% чтений. Теперь ей приходится выполнять все.",
+  "About twice as much": "Примерно вдвое больше",
+  "It is much more. Compare 5% with 100%.": "Намного больше. Сравните 5% и 100%.",
+  "About 20 times as much": "Примерно в 20 раз больше",
+  "It goes from 5% of the reads to 100%. A very good cache can hide a database that is far too small.": "Доля чтений вырастает с 5% до 100%. За очень хорошим кэшем можно не заметить, что база данных слишком мала."
+}

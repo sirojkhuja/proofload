@@ -1,0 +1,19 @@
+{
+  "Two kinds of work": "Два вида работы",
+  "Somebody places an order. They need to know that it is saved. They do not need to wait until the email is sent, the image is resized or the report is updated.": "Кто-то оформляет заказ. Ему нужно знать, что заказ сохранён. Ему не нужно ждать, пока отправится письмо, уменьшится картинка или обновится отчёт.",
+  "Put that slow work in a queue as a job. The user gets an answer at once, and a worker does the job a moment later.": "Положите эту медленную работу в очередь как задание. Пользователь сразу получит ответ, а обработчик выполнит задание чуть позже.",
+  "What a queue does not solve": "Чего очередь не решает",
+  "A queue makes a peak longer and flatter. It does not add capacity. If more jobs arrive all day than the workers can finish, the line grows for ever.": "Очередь делает пик длиннее и ниже. Мощности она не добавляет. Если весь день приходит больше заданий, чем успевают обработчики, очередь растёт бесконечно.",
+  "Decide what happens when a worker fails. If the job is tried again, it can also run twice, so make sure that this does no harm.": "Решите, что происходит, когда обработчик отказал. Если задание повторяют, оно может выполниться дважды, поэтому позаботьтесь, чтобы это ничему не навредило.",
+  "300 orders per second, and each needs a job that takes 300 ms. For a third of the test, three times as many orders arrive.": "300 заказов в секунду, и для каждого нужно задание на 300 мс. Треть теста заказов приходит втрое больше.",
+  "The user waits for the job": "Пользователь ждёт выполнения задания",
+  "A queue holds the jobs": "Задания держит очередь",
+  "The workers are the same in both designs. The only difference is who waits for them.": "Обработчики в обеих схемах одинаковые. Разница только в том, кто их ждёт.",
+  "Jobs arrive at 100 per second all day, and your workers finish 80. You add a queue. What happens?": "Весь день приходит по 100 заданий в секунду, а обработчики успевают 80. Вы добавляете очередь. Что произойдёт?",
+  "The queue solves the problem": "Очередь решит проблему",
+  "A queue moves work to a later moment. Here, there is no quiet moment to catch up.": "Очередь переносит работу на более позднее время. А здесь нет спокойного времени, чтобы наверстать.",
+  "The line grows all day": "Очередь будет расти весь день",
+  "Every second, 20 more jobs are left. You need more workers, or less work.": "Каждую секунду остаётся ещё 20 заданий. Нужно больше обработчиков или меньше работы.",
+  "Users have to wait longer for their answer": "Пользователи будут дольше ждать ответа",
+  "Users get their answer at once. It is the jobs that fall further and further behind.": "Пользователи получают ответ сразу. Отстают, и всё сильнее, именно задания."
+}

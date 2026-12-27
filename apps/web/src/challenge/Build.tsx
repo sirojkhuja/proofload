@@ -1,11 +1,12 @@
 import { Fragment, useState } from 'react';
 import { toShown, toStored, type AllowedComponent } from '@proofload/challenge-schema';
-import { componentName, connectionId, type ParamValue } from '@proofload/domain';
+import { connectionId, type ParamValue } from '@proofload/domain';
 import { addCost } from '@proofload/evaluator';
+import { message, nameOf, plural, t } from '../app/language.ts';
 import { KindIcon, StatusIcon } from '../ui/icons.tsx';
 import { canRemove, useWorkspace } from './workspace.ts';
 
-const points = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
+const points = (n: number) => plural(n, '{n} point', '{n} points');
 
 export function Build() {
   const free = useWorkspace((w) => !!w.traffic);
@@ -19,10 +20,11 @@ export function Build() {
         <ConnectionSettings id={selection.id} />
       ) : (
         <>
-          <h2>Build your design</h2>
+          <h2>{t('Build your design')}</h2>
           <p>
-            Select a component to change or connect it. You can also drag from the dot on its right
-            side to another component.
+            {t(
+              'Select a component to change or connect it. You can also drag from the dot on its right side to another component.',
+            )}
           </p>
         </>
       )}
@@ -30,20 +32,25 @@ export function Build() {
       <Checks />
       {!free && <Hints />}
       <button type="button" className="primary" onClick={() => setStep('test')}>
-        Go to the tests
+        {t('Go to the tests')}
       </button>
     </>
   );
 }
 
+const PER: Record<string, string> = {
+  instances: t('per instance'),
+  replicas: t('per read replica'),
+  shards: t('per shard'),
+};
+
 function costText(c: AllowedComponent): string {
-  const per = Object.entries(c.cost.per).map(([param, n]) => {
-    const label = c.editable.find((e) => e.param === param)?.label.toLowerCase() ?? param;
-    return `${points(n)} per ${label.replace(/s$/, '')}`;
-  });
+  const per = Object.entries(c.cost.per).map(
+    ([param, n]) => `${points(n)} ${PER[param] ?? `× ${param}`}`,
+  );
   return [c.cost.base > 0 || per.length === 0 ? points(c.cost.base) : '', ...per]
     .filter(Boolean)
-    .join(', plus ');
+    .join(t(', plus '));
 }
 
 function Palette() {
@@ -57,7 +64,7 @@ function Palette() {
   );
   return (
     <section>
-      <h3>Add a component</h3>
+      <h3>{t('Add a component')}</h3>
       {[...groups].map(([group, components]) => (
         <Fragment key={group ?? ''}>
           {group && <h4>{group}</h4>}
@@ -69,9 +76,9 @@ function Palette() {
                   <button type="button" onClick={() => add(c.kind)} disabled={full}>
                     <KindIcon kind={c.kind} size={24} />
                     <span>
-                      <strong>{c.label}</strong>
+                      <strong>{t(c.label)}</strong>
                       <span className="small">
-                        {free ? c.description : full ? 'Already in your design' : costText(c)}
+                        {free ? c.description : full ? t('Already in your design') : costText(c)}
                       </span>
                     </span>
                   </button>
@@ -86,34 +93,36 @@ function Palette() {
 }
 
 const GIVEN_LABELS: Record<string, (v: ParamValue) => string> = {
-  concurrency: (v) => `Handles ${String(v)} at a time per instance`,
-  serviceMs: (v) => `Own work takes ${String(v)} ms`,
-  hitRatio: (v) => `Answers ${Math.round(Number(v) * 100)}% of reads when warm`,
-  connections: (v) => `Handles ${String(v)} queries at a time per copy`,
-  readMs: (v) => `A read takes ${String(v)} ms`,
-  writeMs: (v) => `A write takes ${String(v)} ms`,
-  getMs: (v) => `A read takes ${String(v)} ms`,
-  putMs: (v) => `A write takes ${String(v)} ms`,
-  coldStartMs: (v) => `A new environment needs ${String(v)} ms to start`,
-  queueLimit: (v) => `At most ${String(v)} requests wait at each instance`,
-  maxDepth: (v) => `Holds up to ${Number(v).toLocaleString('en-US')} jobs`,
-  visibilityTimeoutMs: (v) => `A job can be tried again after ${Number(v) / 1000} seconds`,
-  maxInstances: (v) => `Autoscaling runs at most ${String(v)} instances`,
-  scaleEveryS: (v) => `Autoscaling checks every ${String(v)} seconds`,
-  bootS: (v) => `A new instance needs ${String(v)} seconds to start`,
-  failoverS: (v) => `A replica can take over after ${String(v)} seconds`,
-  ttlS: (v) => `Keeps each item for ${String(v)} seconds`,
-  openMs: (v) => `Stops all calls for ${Number(v) / 1000} seconds when it opens`,
-  failureRatio: (v) => `Opens when ${Math.round(Number(v) * 100)}% of recent calls failed`,
-  burst: (v) => `Allows short bursts of ${Number(v).toLocaleString('en-US')} requests`,
+  concurrency: (v) => t('Handles {n} at a time per instance', { n: Number(v) }),
+  serviceMs: (v) => t('Own work takes {n} ms', { n: Number(v) }),
+  hitRatio: (v) => t('Answers {n}% of reads when warm', { n: Math.round(Number(v) * 100) }),
+  connections: (v) => t('Handles {n} queries at a time per copy', { n: Number(v) }),
+  readMs: (v) => t('A read takes {n} ms', { n: Number(v) }),
+  writeMs: (v) => t('A write takes {n} ms', { n: Number(v) }),
+  getMs: (v) => t('A read takes {n} ms', { n: Number(v) }),
+  putMs: (v) => t('A write takes {n} ms', { n: Number(v) }),
+  coldStartMs: (v) => t('A new environment needs {n} ms to start', { n: Number(v) }),
+  queueLimit: (v) => t('At most {n} requests wait at each instance', { n: Number(v) }),
+  maxDepth: (v) => t('Holds up to {n} jobs', { n: Number(v) }),
+  visibilityTimeoutMs: (v) =>
+    t('A job can be tried again after {n} seconds', { n: Number(v) / 1000 }),
+  maxInstances: (v) => t('Autoscaling runs at most {n} instances', { n: Number(v) }),
+  scaleEveryS: (v) => t('Autoscaling checks every {n} seconds', { n: Number(v) }),
+  bootS: (v) => t('A new instance needs {n} seconds to start', { n: Number(v) }),
+  failoverS: (v) => t('A replica can take over after {n} seconds', { n: Number(v) }),
+  ttlS: (v) => t('Keeps each item for {n} seconds', { n: Number(v) }),
+  openMs: (v) => t('Stops all calls for {n} seconds when it opens', { n: Number(v) / 1000 }),
+  failureRatio: (v) =>
+    t('Opens when {n}% of recent calls failed', { n: Math.round(Number(v) * 100) }),
+  burst: (v) => t('Allows short bursts of {n} requests', { n: Number(v) }),
 };
 
 const settingText = (e: { on?: string; timeoutMs?: number; retries?: number; fallback?: string }) =>
   [
-    e.on && e.on !== 'all' ? `${e.on}s only` : 'reads and writes',
-    e.timeoutMs ? `waits up to ${e.timeoutMs.toLocaleString('en-US')} ms` : '',
-    e.retries ? `tries ${e.retries + 1} times` : '',
-    e.fallback === 'on' ? 'can do without it' : '',
+    e.on === 'read' ? t('reads only') : e.on === 'write' ? t('writes only') : t('reads and writes'),
+    e.timeoutMs ? t('waits up to {n} ms', { n: e.timeoutMs }) : '',
+    e.retries ? plural(e.retries + 1, 'tries {n} time', 'tries {n} times') : '',
+    e.fallback === 'on' ? t('can do without it') : '',
   ]
     .filter(Boolean)
     .join(', ');
@@ -128,13 +137,13 @@ function ComponentSettings({ id }: { id: string }) {
   const select = useWorkspace((w) => w.select);
   const free = useWorkspace((w) => !!w.traffic);
   const removable = useWorkspace((w) => !!node && canRemove(w, node));
-  const [name, setName] = useState(node?.label ?? '');
+  const [name, setName] = useState(node ? nameOf(node) : '');
   const [error, setError] = useState<string | null>(null);
   if (!node) return null;
   const allowed = challenge.components.find((c) => c.kind === node.kind);
-  const nameOf = (other: string) => {
+  const nameFor = (other: string) => {
     const found = design.nodes.find((n) => n.id === other);
-    return found ? componentName(found) : other;
+    return found ? nameOf(found) : other;
   };
   const outgoing = design.edges.filter((e) => e.from === id);
   const targets = design.nodes.filter(
@@ -145,21 +154,21 @@ function ComponentSettings({ id }: { id: string }) {
     !when || node.params?.[when.param] === when.value;
   const shownValue = (e: AllowedComponent['editable'][number]) =>
     toShown(e, Number(node.params?.[e.param] ?? toStored(e, e.min)));
-  const saveName = () => name.trim() && name !== node.label && rename(id, name.trim());
+  const saveName = () => name.trim() && name.trim() !== nameOf(node) && rename(id, name.trim());
 
   return (
     <section className="settings">
       <button type="button" className="back" onClick={() => select(null)}>
-        Close settings
+        {t('Close settings')}
       </button>
-      <h2>{componentName(node)}</h2>
+      <h2>{nameOf(node)}</h2>
       {allowed && (
         <p>
           {allowed.description}
-          {!free && ` Uses ${points(addCost(node, allowed))}.`}
+          {!free && ` ${t('Uses {points}.', { points: points(addCost(node, allowed)) })}`}
         </p>
       )}
-      <label htmlFor="component-name">Name</label>
+      <label htmlFor="component-name">{t('Name')}</label>
       <input
         id="component-name"
         value={name}
@@ -183,7 +192,7 @@ function ComponentSettings({ id }: { id: string }) {
         ))}
       {allowed && Object.keys(allowed.given).some((k) => GIVEN_LABELS[k]) && (
         <>
-          <h3>Fixed in this challenge</h3>
+          <h3>{t('Fixed in this challenge')}</h3>
           <ul className="small">
             {Object.entries(allowed.given).flatMap(([k, v]) =>
               GIVEN_LABELS[k] ? [<li key={k}>{GIVEN_LABELS[k](v)}</li>] : [],
@@ -191,8 +200,8 @@ function ComponentSettings({ id }: { id: string }) {
           </ul>
         </>
       )}
-      <h3>Sends requests to</h3>
-      {outgoing.length === 0 && <p className="small">Nothing yet.</p>}
+      <h3>{t('Sends requests to')}</h3>
+      {outgoing.length === 0 && <p className="small">{t('Nothing yet.')}</p>}
       <ul className="links">
         {outgoing.map((e) => (
           <li key={connectionId(e)}>
@@ -200,7 +209,7 @@ function ComponentSettings({ id }: { id: string }) {
               type="button"
               onClick={() => select({ type: 'connection', id: connectionId(e) })}
             >
-              {nameOf(e.to)}
+              {nameFor(e.to)}
               <span className="small">{settingText(e)}</span>
             </button>
           </li>
@@ -208,7 +217,7 @@ function ComponentSettings({ id }: { id: string }) {
       </ul>
       {targets.length > 0 && (
         <>
-          <label htmlFor="connect-to">Connect to</label>
+          <label htmlFor="connect-to">{t('Connect to')}</label>
           <select
             id="connect-to"
             value=""
@@ -220,11 +229,11 @@ function ComponentSettings({ id }: { id: string }) {
             }}
           >
             <option value="" disabled>
-              Choose a component
+              {t('Choose a component')}
             </option>
             {targets.map((n) => (
               <option key={n.id} value={n.id}>
-                {componentName(n)}
+                {nameOf(n)}
               </option>
             ))}
           </select>
@@ -235,7 +244,7 @@ function ComponentSettings({ id }: { id: string }) {
       </p>
       {removable && (
         <button type="button" className="danger" onClick={() => remove(id)}>
-          Remove {componentName(node)}
+          {t('Remove {name}', { name: nameOf(node) })}
         </button>
       )}
     </section>
@@ -271,7 +280,7 @@ function NumberField({
           type="button"
           onClick={() => set(value - step)}
           disabled={value <= field.min}
-          aria-label={`Fewer: ${field.label}`}
+          aria-label={t('Fewer: {setting}', { setting: field.label })}
         >
           −
         </button>
@@ -291,14 +300,13 @@ function NumberField({
           type="button"
           onClick={() => set(value + step)}
           disabled={value >= field.max}
-          aria-label={`More: ${field.label}`}
+          aria-label={t('More: {setting}', { setting: field.label })}
         >
           +
         </button>
       </div>
       <p id={`${inputId}-help`} className="small">
-        {field.help} From {field.min.toLocaleString('en-US')} to {field.max.toLocaleString('en-US')}
-        .
+        {field.help} {t('From {min} to {max}.', { min: field.min, max: field.max })}
       </p>
     </div>
   );
@@ -346,20 +354,18 @@ function ConnectionSettings({ id }: { id: string }) {
   const disconnect = useWorkspace((w) => w.disconnect);
   const select = useWorkspace((w) => w.select);
   if (!edge) return null;
-  const nameOf = (other: string) => {
+  const nameFor = (other: string) => {
     const found = design.nodes.find((n) => n.id === other);
-    return found ? componentName(found) : other;
+    return found ? nameOf(found) : other;
   };
   return (
     <section className="settings">
       <button type="button" className="back" onClick={() => select(null)}>
-        Close settings
+        {t('Close settings')}
       </button>
-      <h2>
-        {nameOf(edge.from)} to {nameOf(edge.to)}
-      </h2>
+      <h2>{t('{from} to {to}', { from: nameFor(edge.from), to: nameFor(edge.to) })}</h2>
       <fieldset className="choices">
-        <legend>This connection carries</legend>
+        <legend>{t('This connection carries')}</legend>
         {(['all', 'read', 'write'] as const).map((on) => (
           <label key={on} className="check">
             <input
@@ -368,15 +374,19 @@ function ConnectionSettings({ id }: { id: string }) {
               checked={(edge.on ?? 'all') === on}
               onChange={() => setCarries(id, on)}
             />
-            {on === 'all' ? 'Reads and writes' : on === 'read' ? 'Reads only' : 'Writes only'}
+            {on === 'all'
+              ? t('Reads and writes')
+              : on === 'read'
+                ? t('Reads only')
+                : t('Writes only')}
           </label>
         ))}
       </fieldset>
       {settings.includes('timeoutMs') && (
         <ConnectionNumber
           id="connection-timeout"
-          label="Stop waiting after (ms)"
-          help="0 means it waits as long as the call takes."
+          label={t('Stop waiting after (ms)')}
+          help={t('0 means it waits as long as the call takes.')}
           max={60_000}
           value={edge.timeoutMs ?? 0}
           onChange={(timeoutMs) => setConnection(id, { timeoutMs })}
@@ -385,8 +395,8 @@ function ConnectionSettings({ id }: { id: string }) {
       {settings.includes('retries') && (
         <ConnectionNumber
           id="connection-retries"
-          label="Try again"
-          help="How many more times to try when a call fails. Every try is extra traffic."
+          label={t('Try again')}
+          help={t('How many more times to try when a call fails. Every try is extra traffic.')}
           max={10}
           value={edge.retries ?? 0}
           onChange={(retries) => setConnection(id, { retries })}
@@ -394,22 +404,24 @@ function ConnectionSettings({ id }: { id: string }) {
       )}
       {settings.includes('fallback') && (
         <div className="field">
-          <label htmlFor="connection-fallback">If the call fails for good</label>
+          <label htmlFor="connection-fallback">{t('If the call fails for good')}</label>
           <select
             id="connection-fallback"
             value={edge.fallback ?? 'off'}
             onChange={(e) => setConnection(id, { fallback: e.target.value as 'off' | 'on' })}
           >
-            <option value="off">The whole request fails</option>
-            <option value="on">Continue without this part</option>
+            <option value="off">{t('The whole request fails')}</option>
+            <option value="on">{t('Continue without this part')}</option>
           </select>
           <p className="small">
-            Continuing gives users a simpler answer. Use it only for parts they can do without.
+            {t(
+              'Continuing gives users a simpler answer. Use it only for parts they can do without.',
+            )}
           </p>
         </div>
       )}
       <button type="button" className="danger" onClick={() => disconnect(id)}>
-        Remove connection
+        {t('Remove connection')}
       </button>
     </section>
   );
@@ -455,10 +467,10 @@ function Checks() {
   const problems = rules.filter((r) => r.status !== 'pass');
   return (
     <section aria-live="polite">
-      <h3>Diagram check</h3>
+      <h3>{t('Diagram check')}</h3>
       {problems.length === 0 ? (
         <p className="row">
-          <StatusIcon status="pass" /> No problems found. Test it to see how it performs.
+          <StatusIcon status="pass" /> {t('No problems found. Test it to see how it performs.')}
         </p>
       ) : (
         <ul className="checks">
@@ -466,10 +478,10 @@ function Checks() {
             <li key={r.ruleId} className="row">
               <StatusIcon status={r.status === 'fail' ? 'fail' : 'warn'} />
               <span>
-                {r.message}{' '}
+                {message(r.message)}{' '}
                 {r.componentIds.length > 0 && (
                   <button type="button" className="link" onClick={() => highlight(r.componentIds)}>
-                    Show
+                    {t('Show')}
                   </button>
                 )}
               </span>
@@ -487,7 +499,7 @@ function Hints() {
   const showHint = useWorkspace((w) => w.showHint);
   return (
     <section>
-      <h3>Hints</h3>
+      <h3>{t('Hints')}</h3>
       <ol className="hints" aria-live="polite">
         {hints.slice(0, shown).map((h) => (
           <li key={h.title}>
@@ -498,7 +510,8 @@ function Hints() {
       </ol>
       {shown < hints.length && (
         <button type="button" onClick={showHint}>
-          {shown === 0 ? 'Show a hint' : 'Show the next hint'} ({hints.length - shown} left)
+          {shown === 0 ? t('Show a hint') : t('Show the next hint')}{' '}
+          {t('({n} left)', { n: hints.length - shown })}
         </button>
       )}
     </section>

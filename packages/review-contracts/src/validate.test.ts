@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { EvidenceItem } from '@proofload/domain';
-import { reviewResponseSchema, validateReview, type ReviewResponse } from './index.ts';
+import {
+  findQuantities,
+  reviewResponseSchema,
+  validateReview,
+  type ReviewResponse,
+} from './index.ts';
 
 const evidence: EvidenceItem[] = [
   {
@@ -102,6 +107,20 @@ describe('validateReview', () => {
     expect(review.summary).toBe('');
     expect(review.rubricAssessments).toHaveLength(1);
     expect(removed).toHaveLength(3);
+  });
+
+  it('reads numbers written with a decimal comma', () => {
+    const read = (text: string) =>
+      findQuantities(text, true).map(({ value, unit }) => [value, unit]);
+    expect(read('6 700/с, 99,5% и 1\u00a0234,5 мс за 3 с')).toEqual([
+      [6700, '/s'],
+      [99.5, '%'],
+      [1234.5, 'ms'],
+      [3, 's'],
+    ]);
+    // A word that starts with the letter of a unit is not a unit.
+    expect(read('20 серверов')).toEqual([[20, '']]);
+    expect(findQuantities('6,700/s and 99.5%').map((q) => q.value)).toEqual([6700, 99.5]);
   });
 
   it('has no way to express pass or fail', () => {

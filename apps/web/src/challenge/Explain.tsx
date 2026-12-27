@@ -1,3 +1,4 @@
+import { t } from '../app/language.ts';
 import { useWorkspace } from './workspace.ts';
 
 export function Explain() {
@@ -10,14 +11,19 @@ export function Explain() {
   const predicted = challenge.prediction.options.find((o) => o.id === prediction);
   return (
     <>
-      <h2>Explain your design</h2>
+      <h2>{t('Explain your design')}</h2>
       <p>
-        A sentence or two for each is enough. Writing it down is how you find the parts you are not
-        sure about.
+        {t(
+          'A sentence or two for each is enough. Writing it down is how you find the parts you are not sure about.',
+        )}
       </p>
-      {!tested && <p className="notice">Run the tests first, so you have results to refer to.</p>}
+      {!tested && (
+        <p className="notice">{t('Run the tests first, so you have results to refer to.')}</p>
+      )}
       {predicted && (
-        <p className="small">Before you started, you predicted: “{predicted.label}”.</p>
+        <p className="small">
+          {t('Before you started, you predicted: “{prediction}”.', { prediction: predicted.label })}
+        </p>
       )}
       {challenge.questions.map((q) => (
         <div className="field" key={q.id}>
@@ -38,7 +44,7 @@ export function Explain() {
         </div>
       ))}
       <button type="button" className="primary" onClick={() => setStep('review')}>
-        Go to the review
+        {t('Go to the review')}
       </button>
     </>
   );

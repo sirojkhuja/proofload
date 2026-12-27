@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/golos-text": "6.0.0",
     "@fontsource-variable/schibsted-grotesk": "6.0.0",
     "@proofload/ai-review": "workspace:*",
     "@proofload/challenge-loader": "workspace:*",
