@@ -4,6 +4,7 @@ import {
   type DesignDocument,
   type SimulationEvidence,
 } from '@proofload/domain';
+import type { Traffic } from '@proofload/challenge-schema';
 import type { Outcome, RuleResult } from '@proofload/evaluator';
 import type { ReviewReport } from '@proofload/review-contracts';
 
@@ -13,10 +14,13 @@ export interface TestResult {
   rules: RuleResult[];
   runs: SimulationEvidence[];
   outcome: Outcome;
+  /** Set for playground designs, which the learner tests with their own traffic. */
+  traffic?: Traffic;
 }
 
-/** The learner's current work on one challenge. */
+/** The learner's current work on one challenge, or one playground design. */
 export interface Draft {
+  /** A challenge id, or `playground:` and the id of the design. */
   challengeId: string;
   schemaVersion: 1;
   document: DesignDocument;
@@ -26,6 +30,7 @@ export interface Draft {
   solutionsUnlocked: boolean;
   result?: TestResult;
   review?: ReviewReport;
+  traffic?: Traffic;
 }
 
 /** A finished test. Never changed afterwards, so history stays true when challenges change. */
@@ -46,6 +51,7 @@ interface Schema extends DBSchema {
 const NAME = 'proofload';
 const VERSION = 1;
 const MAX_ATTEMPTS = 30;
+export const PLAYGROUND_PREFIX = 'playground:';
 
 export class Store {
   readonly #db: Promise<IDBPDatabase<Schema>>;
@@ -73,6 +79,19 @@ export class Store {
     const draft = await (await this.#db).get('drafts', challengeId);
     if (draft?.schemaVersion !== 1) return undefined;
     return designDocumentSchema.safeParse(draft.document).success ? draft : undefined;
+  }
+
+  /** Newest first. Drafts that can no longer be read are left out, not deleted. */
+  async listPlaygroundDrafts(): Promise<Draft[]> {
+    const range = IDBKeyRange.bound(PLAYGROUND_PREFIX, `${PLAYGROUND_PREFIX}\uffff`);
+    const drafts = await (await this.#db).getAll('drafts', range);
+    return drafts
+      .filter((d) => d.schemaVersion === 1 && designDocumentSchema.safeParse(d.document).success)
+      .toSorted((a, b) => b.document.updatedAt.localeCompare(a.document.updatedAt));
+  }
+
+  async deleteDraft(challengeId: string): Promise<void> {
+    await (await this.#db).delete('drafts', challengeId);
   }
 
   async saveDraft(draft: Draft): Promise<void> {

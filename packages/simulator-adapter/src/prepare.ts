@@ -66,8 +66,10 @@ export function prepareRun(
 
   const events = file.faults.flatMap((fault): unknown[] => {
     if (fault.type === 'spike') return [fault];
-    const { targetKind, ...event } = fault;
-    return copy.nodes.filter((n) => n.kind === targetKind).map((n) => ({ ...event, node: n.id }));
+    const { targetKind, targetId, ...event } = fault;
+    return copy.nodes
+      .filter((n) => n.kind === targetKind && (!targetId || n.id === targetId))
+      .map((n) => ({ ...event, node: n.id }));
   });
   const parsedScenario = parseScenario(
     {

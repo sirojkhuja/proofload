@@ -6,6 +6,7 @@ import {
   idSchema,
   paramValueSchema,
   type MetricKey,
+  type ParamValue,
 } from '@proofload/domain';
 
 const version = z.string().regex(/^\d+\.\d+\.\d+$/, 'Use a version such as 1.0.0');
@@ -32,6 +33,13 @@ export const requirementSchema = z
   });
 export type Requirement = z.infer<typeof requirementSchema>;
 
+/** Shows a setting only while another setting has this value. */
+const whenSchema = z.strictObject({ param: text(40), value: text(40) });
+
+/** What a learner may set on a connection. */
+export const connectionSettingSchema = z.enum(['timeoutMs', 'retries', 'fallback']);
+export type ConnectionSetting = z.infer<typeof connectionSettingSchema>;
+
 /** A setting the learner may change, and how far. */
 export const editableParamSchema = z.strictObject({
   param: text(40),
@@ -41,7 +49,17 @@ export const editableParamSchema = z.strictObject({
   max: z.number().int(),
   /** Value of a newly added component. Defaults to `min`. */
   initial: z.number().int().optional(),
+  /** The learner sees 0 to 100. The design stores 0 to 1, as the engine expects. */
+  percent: z.boolean().default(false),
+  when: whenSchema.optional(),
 });
+export type EditableParam = z.infer<typeof editableParamSchema>;
+
+/** The value to store for a number the learner sees, and back. */
+export const toStored = (e: Pick<EditableParam, 'percent'>, shown: number): number =>
+  e.percent ? shown / 100 : shown;
+export const toShown = (e: Pick<EditableParam, 'percent'>, stored: number): number =>
+  e.percent ? Math.round(stored * 100) : stored;
 
 /** A setting with a few named options, such as how a limit is shared. */
 export const choiceParamSchema = z.strictObject({
@@ -54,11 +72,14 @@ export const choiceParamSchema = z.strictObject({
     .max(6),
   /** Value of a newly added component. */
   initial: text(40),
+  when: whenSchema.optional(),
 });
 
 export const allowedComponentSchema = z.strictObject({
   kind: text(40),
   label: text(40),
+  /** A heading in the playground’s long list of components. */
+  group: text(40).optional(),
   description: text(240),
   maxCount: z.number().int().min(1).max(20),
   /** Fixed by the challenge. The learner cannot change these. */
@@ -72,6 +93,13 @@ export const allowedComponentSchema = z.strictObject({
   }),
 });
 export type AllowedComponent = z.infer<typeof allowedComponentSchema>;
+
+/** The settings of a newly added component. */
+export const initialParams = (c: AllowedComponent): Record<string, ParamValue> => ({
+  ...c.given,
+  ...Object.fromEntries(c.editable.map((e) => [e.param, toStored(e, e.initial ?? e.min)])),
+  ...Object.fromEntries(c.choices.map((o) => [o.param, o.initial])),
+});
 
 export const questionSchema = z.strictObject({
   id: idSchema,
@@ -105,6 +133,8 @@ export const challengeSchema = z.strictObject({
   assumptions: z.array(text(300)).min(1),
   outOfScope: z.array(text(200)).min(1),
   components: z.array(allowedComponentSchema).min(2),
+  /** What the learner may set on connections. Nothing by default. */
+  connectionSettings: z.array(connectionSettingSchema).default([]),
   prediction: z.strictObject({
     prompt: text(300),
     options: z
@@ -121,17 +151,19 @@ export const challengeSchema = z.strictObject({
 });
 export type Challenge = z.infer<typeof challengeSchema>;
 
+/** Every component of a kind, or only the one with this id if the design has it. */
+const target = { targetKind: text(40), targetId: idSchema.optional() };
 const window = { atS: z.number().min(0), forS: z.number().min(0.1) };
 export const faultSchema = z.discriminatedUnion('type', [
   z.strictObject({
     type: z.literal('down'),
-    targetKind: text(40),
+    ...target,
     instance: z.number().int().min(0).optional(),
     ...window,
   }),
   z.strictObject({
     type: z.literal('slow'),
-    targetKind: text(40),
+    ...target,
     instance: z.number().int().min(0).optional(),
     multiplier: z.number().min(1).max(100),
     ...window,

@@ -49,6 +49,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.getByRole('button', { name: 'See an example review' }).click();
     await check(page, 'review');
     await shot('review');
+
+    await page.goto('playground/');
+    await expect(page.locator('.react-flow__node')).toHaveCount(3);
+    await check(page, 'playground designs');
+    await shot('playground-designs');
+    await page.getByRole('button', { name: /^A partner service that breaks/ }).click();
+    await expect(page.locator('.react-flow__node')).toHaveCount(5);
+    await check(page, 'playground build');
+    await shot('playground-build');
+    await page.locator('.react-flow__node').filter({ hasText: 'Shop service' }).click();
+    await page.getByRole('button', { name: /^Circuit breaker reads only/ }).click();
+    await check(page, 'playground connection');
+    await shot('playground-connection');
+    await step(page, 'Test');
+    await page.getByRole('button', { name: 'Run the tests' }).click();
+    await expect(page.getByRole('button', { name: 'Run the tests again' })).toBeVisible({
+      timeout: 45_000,
+    });
+    await check(page, 'playground test');
+    await shot('playground-test');
     expect(errors).toEqual([]);
   });
 }

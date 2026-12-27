@@ -1,3 +1,3 @@
-export { ENGINE_VERSION, isKnownKind, paramProblem } from './catalog.ts';
+export { ENGINE_VERSION, engineDefault, isKnownKind, paramProblem } from './catalog.ts';
 export { DesignError, prepareRun, scenarioApplies } from './prepare.ts';
 export { checkWithEngine, runScenario, type RunOptions } from './run.ts';

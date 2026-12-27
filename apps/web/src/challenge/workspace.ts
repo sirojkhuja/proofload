@@ -1,16 +1,30 @@
 import { createContext, use } from 'react';
 import { createStore, useStore, type StoreApi } from 'zustand';
-import type { ChallengePackage } from '@proofload/challenge-schema';
+import {
+  initialParams,
+  trafficScenarios,
+  type ChallengePackage,
+  type Traffic,
+} from '@proofload/challenge-schema';
 import {
   DESIGN_LIMITS,
   connectionId,
   designDocumentSchema,
   hashDesign,
+  stableStringify,
   type Architecture,
+  type Component,
   type Connection,
   type DesignDocument,
+  type SimulationEvidence,
 } from '@proofload/domain';
-import { designCost, evaluateOutcome, runRules, type RuleResult } from '@proofload/evaluator';
+import {
+  GENERAL_RULES,
+  designCost,
+  evaluateOutcome,
+  runRules,
+  type RuleResult,
+} from '@proofload/evaluator';
 import { Store, type Attempt, type Draft, type TestResult } from '@proofload/persistence';
 import type { ReviewReport } from '@proofload/review-contracts';
 import { ENGINE_VERSION, scenarioApplies } from '@proofload/simulator-adapter';
@@ -43,7 +57,11 @@ export interface Workspace {
   /** The scenario and second shown on the canvas. */
   playback: { scenarioId: string; frame: number } | null;
   saveState: 'ready' | 'unavailable';
+  /** Set in the playground, where the learner chooses the traffic. */
+  traffic?: Traffic;
 
+  setTraffic: (traffic: Traffic) => void;
+  retitle: (title: string) => void;
   setStep: (step: Step) => void;
   select: (selection: Selection) => void;
   highlight: (ids: string[]) => void;
@@ -54,6 +72,10 @@ export interface Workspace {
   move: (positions: Record<string, [number, number]>) => void;
   connect: (from: string, to: string) => string | null;
   setCarries: (id: string, on: 'all' | 'read' | 'write') => void;
+  setConnection: (
+    id: string,
+    settings: Pick<Connection, 'timeoutMs' | 'retries' | 'fallback'>,
+  ) => void;
   disconnect: (id: string) => void;
   undo: () => void;
   redo: () => void;
@@ -69,7 +91,7 @@ export interface Workspace {
   reset: () => void;
 }
 
-const store = new Store();
+export const store = new Store();
 export const localData = {
   exportAll: () => store.exportAll(),
   deleteAll: () => store.deleteAll(),
@@ -78,34 +100,63 @@ export const localData = {
 const UNDO_LIMIT = 100;
 const SAVE_DELAY_MS = 400;
 
-const newDocument = (pack: ChallengePackage, design: Architecture): DesignDocument => ({
+const newDocument = (pack: ChallengePackage, design: Architecture): DesignDocument =>
+  wrapDesign(pack.challenge.id, pack.challenge.version, design);
+
+export const wrapDesign = (
+  challengeId: string,
+  challengeVersion: string,
+  design: Architecture,
+): DesignDocument => ({
   schemaVersion: 1,
   id: crypto.randomUUID(),
-  challengeId: pack.challenge.id,
-  challengeVersion: pack.challenge.version,
+  challengeId,
+  challengeVersion,
   title: design.name,
   design: structuredClone(design),
   updatedAt: new Date().toISOString(),
 });
 
+const endOf = (run: SimulationEvidence) => ({
+  scenarioId: run.scenarioId,
+  frame: run.frames.length - 1,
+});
+
+/** The users come with a challenge. In the playground, one group must stay. */
+export const canRemove = (w: Workspace, node: Component): boolean =>
+  node.kind !== 'client' ||
+  (!!w.traffic && w.document.design.nodes.filter((n) => n.kind === 'client').length > 1);
+
 export const isStale = (w: Workspace): boolean =>
   !!w.result &&
   (w.result.designHash !== w.designHash ||
+    stableStringify(w.result.traffic) !== stableStringify(w.traffic) ||
     w.result.challengeVersion !== w.pack.challenge.version ||
     w.result.runs.some((r) => r.engineVersion !== ENGINE_VERSION));
+
+export type WorkspaceApi = StoreApi<Workspace> & {
+  /** Saves waiting changes now. */
+  flush: () => void;
+  /** The key of the saved draft. */
+  key: string;
+};
 
 export function createWorkspace(
   pack: ChallengePackage,
   draft: Draft | undefined,
   attempts: Attempt[],
   saveState: Workspace['saveState'],
-): StoreApi<Workspace> {
+): WorkspaceApi {
   const { challenge } = pack;
+  const playground = !!draft?.traffic;
+  /** The storage key. Each playground design has its own. */
+  const key = draft?.challengeId ?? challenge.id;
   let controller: AbortController | null = null;
   let saveTimer: ReturnType<typeof setTimeout> | undefined;
 
   const api = createStore<Workspace>((set, get) => {
-    const checks = (design: Architecture) => runRules(challenge, design, pack.scenarios[0]);
+    const checks = (design: Architecture) =>
+      runRules(challenge, design, pack.scenarios[0], playground ? GENERAL_RULES : undefined);
 
     const updateHash = async (design: Architecture) => {
       const designHash = await hashDesign(design);
@@ -113,6 +164,10 @@ export function createWorkspace(
     };
     const commit = (design: Architecture, extra: Partial<Workspace> = {}) => {
       set((w) => ({
+        // A playground test can name a component, so its scenarios follow the design.
+        ...(w.traffic
+          ? { pack: { ...w.pack, scenarios: trafficScenarios(w.traffic, design) } }
+          : {}),
         document: { ...w.document, design, updatedAt: new Date().toISOString() },
         rules: checks(design),
         ...extra,
@@ -157,6 +212,24 @@ export function createWorkspace(
       runError: null,
       playback: null,
       saveState,
+      traffic: draft?.traffic,
+
+      setTraffic: (traffic) => {
+        get().cancel();
+        set((w) => ({
+          traffic,
+          pack: { ...w.pack, scenarios: trafficScenarios(traffic, w.document.design) },
+          playback: null,
+        }));
+      },
+      retitle: (title) =>
+        set((w) => ({
+          document: {
+            ...w.document,
+            title: title.slice(0, 120),
+            updatedAt: new Date().toISOString(),
+          },
+        })),
 
       setStep: (step) => set({ step, highlighted: [] }),
       select: (selection) => set({ selection }),
@@ -169,14 +242,10 @@ export function createWorkspace(
         const stem = kind.replaceAll('_', '-');
         let id = stem;
         for (let n = 2; taken.has(id); n++) id = `${stem}-${n}`;
-        const editable = Object.fromEntries(
-          allowed.editable.map((e) => [e.param, e.initial ?? e.min]),
-        );
         edit(
           (d) => {
             const bottom = Math.max(0, ...d.nodes.map((n) => n.pos[1]));
-            const choices = Object.fromEntries(allowed.choices.map((c) => [c.param, c.initial]));
-            const params = { ...allowed.given, ...editable, ...choices };
+            const params = initialParams(allowed);
             d.nodes.push({
               id,
               kind,
@@ -189,9 +258,9 @@ export function createWorkspace(
         );
       },
       removeComponent: (id) => {
-        // The users come with the challenge.
-        const node = get().document.design.nodes.find((n) => n.id === id);
-        if (!node || node.kind === 'client') return;
+        const { nodes } = get().document.design;
+        const node = nodes.find((n) => n.id === id);
+        if (!node || !canRemove(get(), node)) return;
         edit(
           (d) => {
             d.nodes = d.nodes.filter((n) => n.id !== id);
@@ -242,6 +311,18 @@ export function createWorkspace(
           { selection: { type: 'connection', id: connectionId(next) } },
         );
       },
+      setConnection: (id, settings) =>
+        edit((d) => {
+          d.edges = d.edges.map((e) => {
+            if (connectionId(e) !== id) return e;
+            const next = { ...e, ...settings };
+            // Leave out what is switched off, so that equal designs stay equal.
+            if (!next.timeoutMs) delete next.timeoutMs;
+            if (!next.retries) delete next.retries;
+            if (next.fallback !== 'on') delete next.fallback;
+            return next;
+          });
+        }),
       disconnect: (id) =>
         edit(
           (d) => {
@@ -285,7 +366,7 @@ export function createWorkspace(
         }
         const parsed = designDocumentSchema.safeParse(data);
         if (!parsed.success) return 'This file is not a Proofload design.';
-        if (parsed.data.challengeId !== challenge.id) {
+        if (!playground && parsed.data.challengeId !== challenge.id) {
           return `This design is for another challenge (${parsed.data.challengeId}).`;
         }
         get().replaceDesign(parsed.data.design);
@@ -299,7 +380,8 @@ export function createWorkspace(
 
       run: async () => {
         get().cancel();
-        const { document } = get();
+        const { document, traffic } = get();
+        const { scenarios: all } = get().pack;
         const { design } = document;
         const rules = checks(design);
         if (rules.some((r) => r.ruleId === 'engine-valid' && r.status === 'fail')) {
@@ -310,7 +392,7 @@ export function createWorkspace(
         controller = mine;
         set({ running: { share: 0 }, runError: null, playback: null });
         try {
-          const scenarios = pack.scenarios.filter((s) => scenarioApplies(design, s));
+          const scenarios = all.filter((s) => scenarioApplies(design, s));
           const runs = await simulateAll(
             design,
             scenarios,
@@ -322,9 +404,15 @@ export function createWorkspace(
             challengeVersion: challenge.version,
             rules,
             runs,
-            outcome: evaluateOutcome(challenge, pack.scenarios, design, rules, runs),
+            outcome: evaluateOutcome(challenge, all, design, rules, runs),
+            ...(traffic ? { traffic } : {}),
           };
           if (controller !== mine) return;
+          if (traffic) {
+            // Without targets there is nothing to compare, so the playground keeps no attempts.
+            set({ result, running: null, playback: endOf(runs[0]) });
+            return;
+          }
           const attempt: Attempt = {
             ...result,
             id: crypto.randomUUID(),
@@ -338,7 +426,7 @@ export function createWorkspace(
             review: undefined,
             attempts: [attempt, ...w.attempts].slice(0, 30),
             running: null,
-            playback: { scenarioId: runs[0].scenarioId, frame: runs[0].frames.length - 1 },
+            playback: endOf(runs[0]),
           }));
           store.addAttempt(attempt).catch(() => set({ saveState: 'unavailable' }));
         } catch (error) {
@@ -383,7 +471,7 @@ export function createWorkspace(
     const w = api.getState();
     store
       .saveDraft({
-        challengeId: challenge.id,
+        challengeId: key,
         schemaVersion: 1,
         document: w.document,
         prediction: w.prediction,
@@ -392,12 +480,20 @@ export function createWorkspace(
         solutionsUnlocked: w.solutionsUnlocked,
         result: w.result,
         review: w.review,
+        ...(w.traffic ? { traffic: w.traffic } : {}),
       })
       .then(
         () => api.getState().saveState !== 'ready' && api.setState({ saveState: 'ready' }),
         () =>
           api.getState().saveState !== 'unavailable' && api.setState({ saveState: 'unavailable' }),
       );
+  };
+  /** Saves waiting work at once, before the learner opens another design. */
+  const flush = () => {
+    if (saveTimer === undefined) return;
+    clearTimeout(saveTimer);
+    saveTimer = undefined;
+    save();
   };
   api.subscribe((now, before) => {
     // Reference designs open once the learner has tested and explained a design of their own.
@@ -413,16 +509,17 @@ export function createWorkspace(
       'solutionsUnlocked',
       'result',
       'review',
+      'traffic',
     ] as const;
     if (keys.every((k) => now[k] === before[k])) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(save, SAVE_DELAY_MS);
+    saveTimer = setTimeout(flush, SAVE_DELAY_MS);
   });
-  return api;
+  return Object.assign(api, { flush, key });
 }
 
 /** Never fails: without storage the challenge still works, it just is not saved. */
-export async function openWorkspace(pack: ChallengePackage): Promise<StoreApi<Workspace>> {
+export async function openWorkspace(pack: ChallengePackage): Promise<WorkspaceApi> {
   const { id } = pack.challenge;
   try {
     const [draft, attempts] = await Promise.all([store.loadDraft(id), store.listAttempts(id)]);
@@ -432,10 +529,10 @@ export async function openWorkspace(pack: ChallengePackage): Promise<StoreApi<Wo
   }
 }
 
-export const WorkspaceContext = createContext<StoreApi<Workspace> | null>(null);
+export const WorkspaceContext = createContext<WorkspaceApi | null>(null);
 export function useWorkspace<T>(selector: (w: Workspace) => T): T {
   const api = use(WorkspaceContext);
   if (!api) throw new Error('useWorkspace needs a WorkspaceContext');
   return useStore(api, selector);
 }
-export const useWorkspaceApi = (): StoreApi<Workspace> => use(WorkspaceContext)!;
+export const useWorkspaceApi = (): WorkspaceApi => use(WorkspaceContext)!;

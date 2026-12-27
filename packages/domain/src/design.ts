@@ -29,6 +29,8 @@ export const connectionSchema = z.strictObject({
   on: z.enum(['all', 'read', 'write']).optional(),
   timeoutMs: z.number().min(0).max(600_000).optional(),
   retries: z.number().int().min(0).max(10).optional(),
+  /** When a call fails for good, answer with a simple replacement instead of an error. */
+  fallback: z.enum(['off', 'on']).optional(),
 });
 export type Connection = z.infer<typeof connectionSchema>;
 

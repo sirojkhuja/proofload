@@ -74,9 +74,13 @@ test('editing: undo, redo, connection settings and removal', async ({ page }) =>
   await nodes.filter({ hasText: 'Link service' }).click();
   await page.getByRole('button', { name: /Link database reads and writes/ }).click();
   await page.getByRole('radio', { name: 'Reads only' }).check();
-  await expect(page.getByText('No write path connects the users to a database.')).toBeVisible();
+  await expect(
+    page.getByText('No write path connects the users to a place that stores data.'),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Remove connection' }).click();
-  await expect(page.getByText('No read path connects the users to a database.')).toBeVisible();
+  await expect(
+    page.getByText('No read path connects the users to a place that stores data.'),
+  ).toBeVisible();
 });
 
 test('a run can be cancelled and the design is kept', async ({ page }) => {

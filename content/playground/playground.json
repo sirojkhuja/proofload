@@ -1,0 +1,1661 @@
+{
+  "schemaVersion": 1,
+  "components": [
+    {
+      "kind": "client",
+      "label": "Users",
+      "group": "Users",
+      "description": "A group of users that sends requests.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "weight",
+          "label": "Share of the traffic",
+          "help": "Compared with other groups. A group with 3 sends three times as much as a group with 1.",
+          "min": 0,
+          "max": 1000,
+          "initial": 1
+        }
+      ],
+      "choices": [],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "dns",
+      "label": "DNS",
+      "group": "Entry",
+      "description": "Finds the address of your system. Can move users away from a broken entry point.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "detectS",
+          "label": "Notices a failure after (s)",
+          "help": "How long a target must be down before DNS stops using it.",
+          "min": 1,
+          "max": 600,
+          "initial": 10,
+          "when": {
+            "param": "failover",
+            "value": "on"
+          }
+        },
+        {
+          "param": "ttlS",
+          "label": "Users remember it for (s)",
+          "help": "Until then, some users still go to the old address.",
+          "min": 0,
+          "max": 3600,
+          "initial": 60,
+          "when": {
+            "param": "failover",
+            "value": "on"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "param": "failover",
+          "label": "If a target fails",
+          "help": "With failover, DNS stops sending users to it.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Keep using it"
+            },
+            {
+              "value": "on",
+              "label": "Use the others"
+            }
+          ],
+          "initial": "off"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "cdn",
+      "label": "CDN",
+      "group": "Entry",
+      "description": "Keeps copies close to the users. A hit never reaches your system.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "hitRatio",
+          "label": "Answered from the copy (%)",
+          "help": "Share of reads that the CDN can answer itself.",
+          "min": 0,
+          "max": 100,
+          "initial": 80,
+          "percent": true
+        }
+      ],
+      "choices": [],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "load_balancer",
+      "label": "Load balancer",
+      "group": "Entry",
+      "description": "Spreads requests across instances and skips broken ones.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [],
+      "choices": [
+        {
+          "param": "policy",
+          "label": "How it chooses",
+          "help": "How the next instance is picked.",
+          "options": [
+            {
+              "value": "round_robin",
+              "label": "Take turns"
+            },
+            {
+              "value": "least_conn",
+              "label": "Fewest open requests"
+            },
+            {
+              "value": "p2c",
+              "label": "Better of two random ones"
+            },
+            {
+              "value": "random",
+              "label": "Random"
+            }
+          ],
+          "initial": "round_robin"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "api_gateway",
+      "label": "API gateway",
+      "group": "Entry",
+      "description": "One front door that checks and forwards requests.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time.",
+          "min": 1,
+          "max": 200,
+          "initial": 2
+        },
+        {
+          "param": "concurrency",
+          "label": "At the same time",
+          "help": "How many requests each instance handles at once. The rest wait.",
+          "min": 1,
+          "max": 10000,
+          "initial": 256
+        },
+        {
+          "param": "serviceMs",
+          "label": "Own work (ms)",
+          "help": "Time spent on each request, without waiting for other components.",
+          "min": 0,
+          "max": 60000,
+          "initial": 1
+        },
+        {
+          "param": "queueLimit",
+          "label": "Waiting places",
+          "help": "How many requests can wait at each instance. More are rejected.",
+          "min": 0,
+          "max": 100000,
+          "initial": 1000
+        }
+      ],
+      "choices": [],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "service",
+      "label": "Service",
+      "group": "Compute",
+      "description": "Runs your code. Holds a slot while it waits for other components.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. With autoscaling, this is the smallest number.",
+          "min": 1,
+          "max": 200,
+          "initial": 2
+        },
+        {
+          "param": "concurrency",
+          "label": "At the same time",
+          "help": "How many requests each instance handles at once. The rest wait.",
+          "min": 1,
+          "max": 10000,
+          "initial": 32
+        },
+        {
+          "param": "serviceMs",
+          "label": "Own work (ms)",
+          "help": "Time spent on each request, without waiting for other components.",
+          "min": 0,
+          "max": 60000,
+          "initial": 5
+        },
+        {
+          "param": "queueLimit",
+          "label": "Waiting places",
+          "help": "How many requests can wait at each instance. More are rejected.",
+          "min": 0,
+          "max": 100000,
+          "initial": 500
+        },
+        {
+          "param": "errorRate",
+          "label": "Random failures (%)",
+          "help": "Share of requests that fail for no visible reason.",
+          "min": 0,
+          "max": 100,
+          "initial": 0,
+          "percent": true
+        },
+        {
+          "param": "maxInstances",
+          "label": "Most instances",
+          "help": "Autoscaling never goes above this number.",
+          "min": 1,
+          "max": 200,
+          "initial": 10,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        },
+        {
+          "param": "targetUtil",
+          "label": "Target load (%)",
+          "help": "Autoscaling adds instances when they are busier than this.",
+          "min": 0,
+          "max": 100,
+          "initial": 60,
+          "percent": true,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        },
+        {
+          "param": "scaleEveryS",
+          "label": "Checks every (s)",
+          "help": "How often autoscaling decides.",
+          "min": 1,
+          "max": 600,
+          "initial": 5,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        },
+        {
+          "param": "bootS",
+          "label": "Start time (s)",
+          "help": "How long a new instance needs before it takes requests.",
+          "min": 0,
+          "max": 600,
+          "initial": 10,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "param": "calls",
+          "label": "Calls other components",
+          "help": "In order adds the waiting times. At the same time waits only for the slowest.",
+          "options": [
+            {
+              "value": "sequential",
+              "label": "One after another"
+            },
+            {
+              "value": "parallel",
+              "label": "At the same time"
+            }
+          ],
+          "initial": "sequential"
+        },
+        {
+          "param": "autoscale",
+          "label": "Autoscaling",
+          "help": "Adds instances when they are busy, and removes them later.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Off"
+            },
+            {
+              "value": "on",
+              "label": "On"
+            }
+          ],
+          "initial": "off"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "function",
+      "label": "Serverless function",
+      "group": "Compute",
+      "description": "Starts one environment for each request at the same time. A new one starts slowly.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "serviceMs",
+          "label": "Own work (ms)",
+          "help": "Time spent on each request, without waiting for other components.",
+          "min": 0,
+          "max": 60000,
+          "initial": 50
+        },
+        {
+          "param": "coldStartMs",
+          "label": "Cold start (ms)",
+          "help": "Extra time when a new environment starts.",
+          "min": 0,
+          "max": 60000,
+          "initial": 300
+        },
+        {
+          "param": "maxConcurrency",
+          "label": "Most at the same time",
+          "help": "More requests than this are rejected.",
+          "min": 1,
+          "max": 100000,
+          "initial": 1000
+        },
+        {
+          "param": "provisioned",
+          "label": "Always ready",
+          "help": "Environments that never have a cold start.",
+          "min": 0,
+          "max": 10000,
+          "initial": 0
+        },
+        {
+          "param": "errorRate",
+          "label": "Random failures (%)",
+          "help": "Share of requests that fail for no visible reason.",
+          "min": 0,
+          "max": 100,
+          "initial": 0,
+          "percent": true
+        }
+      ],
+      "choices": [
+        {
+          "param": "calls",
+          "label": "Calls other components",
+          "help": "In order adds the waiting times. At the same time waits only for the slowest.",
+          "options": [
+            {
+              "value": "sequential",
+              "label": "One after another"
+            },
+            {
+              "value": "parallel",
+              "label": "At the same time"
+            }
+          ],
+          "initial": "sequential"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "custom",
+      "label": "Your own component",
+      "group": "Compute",
+      "description": "Anything else: search, payments, email or an AI model. Give it a name and a speed.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time.",
+          "min": 1,
+          "max": 200,
+          "initial": 2
+        },
+        {
+          "param": "concurrency",
+          "label": "At the same time",
+          "help": "How many requests each instance handles at once. The rest wait.",
+          "min": 1,
+          "max": 10000,
+          "initial": 32
+        },
+        {
+          "param": "serviceMs",
+          "label": "Own work (ms)",
+          "help": "Time spent on each request, without waiting for other components.",
+          "min": 0,
+          "max": 60000,
+          "initial": 50
+        },
+        {
+          "param": "queueLimit",
+          "label": "Waiting places",
+          "help": "How many requests can wait at each instance. More are rejected.",
+          "min": 0,
+          "max": 100000,
+          "initial": 500
+        },
+        {
+          "param": "errorRate",
+          "label": "Random failures (%)",
+          "help": "Share of requests that fail for no visible reason.",
+          "min": 0,
+          "max": 100,
+          "initial": 0,
+          "percent": true
+        }
+      ],
+      "choices": [
+        {
+          "param": "calls",
+          "label": "Calls other components",
+          "help": "In order adds the waiting times. At the same time waits only for the slowest.",
+          "options": [
+            {
+              "value": "sequential",
+              "label": "One after another"
+            },
+            {
+              "value": "parallel",
+              "label": "At the same time"
+            }
+          ],
+          "initial": "sequential"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "rate_limiter",
+      "label": "Rate limiter",
+      "group": "Protection",
+      "description": "Rejects requests above a limit before they reach your service.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "ratePerSec",
+          "label": "Requests per second",
+          "help": "Requests above this rate are rejected at once.",
+          "min": 0,
+          "max": 1000000,
+          "initial": 1000
+        },
+        {
+          "param": "burst",
+          "label": "Short burst",
+          "help": "How many requests can pass at one moment.",
+          "min": 1,
+          "max": 1000000,
+          "initial": 100
+        }
+      ],
+      "choices": [
+        {
+          "param": "scope",
+          "label": "Who shares the limit",
+          "help": "With one limit for everyone, all requests use the same allowance.",
+          "options": [
+            {
+              "value": "global",
+              "label": "One limit for everyone"
+            },
+            {
+              "value": "per_client",
+              "label": "A separate limit for each group"
+            }
+          ],
+          "initial": "global"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "circuit_breaker",
+      "label": "Circuit breaker",
+      "group": "Protection",
+      "description": "Stops calling a component that keeps failing, and tries again later.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "failureRatio",
+          "label": "Opens at failures (%)",
+          "help": "Share of failed calls that opens the breaker.",
+          "min": 0,
+          "max": 100,
+          "initial": 50,
+          "percent": true
+        },
+        {
+          "param": "minCalls",
+          "label": "Calls before it decides",
+          "help": "It needs at least this many recent calls.",
+          "min": 1,
+          "max": 10000,
+          "initial": 20
+        },
+        {
+          "param": "openMs",
+          "label": "Stays open (ms)",
+          "help": "How long it waits before it tries again.",
+          "min": 1,
+          "max": 600000,
+          "initial": 5000
+        }
+      ],
+      "choices": [],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "cache",
+      "label": "Cache",
+      "group": "Data",
+      "description": "Answers repeated reads from memory.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "hitRatio",
+          "label": "Answers reads (%)",
+          "help": "Share of reads the cache can answer.",
+          "min": 0,
+          "max": 100,
+          "initial": 90,
+          "percent": true,
+          "when": {
+            "param": "mode",
+            "value": "fixed"
+          }
+        },
+        {
+          "param": "capacityKeys",
+          "label": "Room for items",
+          "help": "The least used items are removed when it is full.",
+          "min": 1,
+          "max": 10000000,
+          "initial": 10000,
+          "when": {
+            "param": "mode",
+            "value": "lru"
+          }
+        },
+        {
+          "param": "ttlS",
+          "label": "Items expire after (s)",
+          "help": "0 means never.",
+          "min": 0,
+          "max": 86400,
+          "initial": 60,
+          "when": {
+            "param": "mode",
+            "value": "lru"
+          }
+        },
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies that share the items.",
+          "min": 1,
+          "max": 200,
+          "initial": 1
+        },
+        {
+          "param": "concurrency",
+          "label": "At the same time",
+          "help": "How many requests each instance handles at once. The rest wait.",
+          "min": 1,
+          "max": 10000,
+          "initial": 8
+        }
+      ],
+      "choices": [
+        {
+          "param": "mode",
+          "label": "How hits are decided",
+          "help": "A real memory starts empty and fills up. Set how often each item is read under Traffic.",
+          "options": [
+            {
+              "value": "fixed",
+              "label": "A fixed share of reads"
+            },
+            {
+              "value": "lru",
+              "label": "A real memory with limited room"
+            }
+          ],
+          "initial": "fixed"
+        },
+        {
+          "param": "stampede",
+          "label": "When a popular item expires",
+          "help": "Without protection, everyone asks the database for it at the same moment.",
+          "options": [
+            {
+              "value": "none",
+              "label": "Everyone asks the database"
+            },
+            {
+              "value": "coalesce",
+              "label": "One asks, if the cache reads the database"
+            },
+            {
+              "value": "lease",
+              "label": "One asks, if the service reads the database"
+            }
+          ],
+          "initial": "none",
+          "when": {
+            "param": "mode",
+            "value": "lru"
+          }
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "database",
+      "label": "Database",
+      "group": "Data",
+      "description": "Stores data. Replicas are copies that only serve reads.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "replicas",
+          "label": "Read replicas",
+          "help": "Extra copies that serve reads. All writes go to the primary.",
+          "min": 0,
+          "max": 15,
+          "initial": 0
+        },
+        {
+          "param": "connections",
+          "label": "Queries at the same time",
+          "help": "How many queries each copy handles at once.",
+          "min": 1,
+          "max": 10000,
+          "initial": 20
+        },
+        {
+          "param": "readMs",
+          "label": "A read takes (ms)",
+          "help": "Average time of one read.",
+          "min": 0,
+          "max": 60000,
+          "initial": 3
+        },
+        {
+          "param": "writeMs",
+          "label": "A write takes (ms)",
+          "help": "Average time of one write.",
+          "min": 0,
+          "max": 60000,
+          "initial": 10
+        },
+        {
+          "param": "failoverS",
+          "label": "Failover takes (s)",
+          "help": "Time to notice the failure and promote a replica.",
+          "min": 0,
+          "max": 600,
+          "initial": 10,
+          "when": {
+            "param": "failover",
+            "value": "auto"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "param": "failover",
+          "label": "If the primary fails",
+          "help": "Automatic failover turns a replica into the new primary. It needs a replica.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Wait until it is back"
+            },
+            {
+              "value": "auto",
+              "label": "Promote a replica"
+            }
+          ],
+          "initial": "off"
+        },
+        {
+          "param": "locks",
+          "label": "Writes to the same item",
+          "help": "With locks, writes to one item wait for each other.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Do not wait"
+            },
+            {
+              "value": "row",
+              "label": "Wait in line"
+            }
+          ],
+          "initial": "off"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "sharded_db",
+      "label": "Sharded database",
+      "group": "Data",
+      "description": "Splits the data over several databases, so writes are shared too.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "shards",
+          "label": "Shards",
+          "help": "How many parts the data is split into.",
+          "min": 1,
+          "max": 256,
+          "initial": 4
+        },
+        {
+          "param": "replicas",
+          "label": "Read replicas",
+          "help": "Extra copies that serve reads. All writes go to the primary.",
+          "min": 0,
+          "max": 15,
+          "initial": 0
+        },
+        {
+          "param": "connections",
+          "label": "Queries at the same time",
+          "help": "How many queries each copy handles at once.",
+          "min": 1,
+          "max": 10000,
+          "initial": 20
+        },
+        {
+          "param": "readMs",
+          "label": "A read takes (ms)",
+          "help": "Average time of one read.",
+          "min": 0,
+          "max": 60000,
+          "initial": 3
+        },
+        {
+          "param": "writeMs",
+          "label": "A write takes (ms)",
+          "help": "Average time of one write.",
+          "min": 0,
+          "max": 60000,
+          "initial": 10
+        },
+        {
+          "param": "failoverS",
+          "label": "Failover takes (s)",
+          "help": "Time to notice the failure and promote a replica.",
+          "min": 0,
+          "max": 600,
+          "initial": 10,
+          "when": {
+            "param": "failover",
+            "value": "auto"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "param": "failover",
+          "label": "If the primary fails",
+          "help": "Automatic failover turns a replica into the new primary. It needs a replica.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Wait until it is back"
+            },
+            {
+              "value": "auto",
+              "label": "Promote a replica"
+            }
+          ],
+          "initial": "off"
+        },
+        {
+          "param": "locks",
+          "label": "Writes to the same item",
+          "help": "With locks, writes to one item wait for each other.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Do not wait"
+            },
+            {
+              "value": "row",
+              "label": "Wait in line"
+            }
+          ],
+          "initial": "off"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "object_storage",
+      "label": "File storage",
+      "group": "Data",
+      "description": "Stores large files, such as photos. Handles many requests, but each is slower.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "getMs",
+          "label": "A read takes (ms)",
+          "help": "Average time to start reading one file.",
+          "min": 0,
+          "max": 60000,
+          "initial": 30
+        },
+        {
+          "param": "putMs",
+          "label": "A write takes (ms)",
+          "help": "Average time to store one file.",
+          "min": 0,
+          "max": 60000,
+          "initial": 60
+        },
+        {
+          "param": "concurrency",
+          "label": "At the same time",
+          "help": "How many requests it handles at once.",
+          "min": 1,
+          "max": 100000,
+          "initial": 2000
+        }
+      ],
+      "choices": [],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "queue",
+      "label": "Queue",
+      "group": "Background work",
+      "description": "Holds jobs until a worker is free, so users do not wait for them.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "maxDepth",
+          "label": "Room for jobs",
+          "help": "When it is full, new jobs are rejected.",
+          "min": 1,
+          "max": 10000000,
+          "initial": 100000
+        },
+        {
+          "param": "visibilityTimeoutMs",
+          "label": "Try again after (ms)",
+          "help": "A job that is not finished by then goes to another worker.",
+          "min": 1,
+          "max": 600000,
+          "initial": 30000,
+          "when": {
+            "param": "delivery",
+            "value": "at_least_once"
+          }
+        },
+        {
+          "param": "maxReceives",
+          "label": "Most tries",
+          "help": "After this many tries, the job is set aside. 0 means it never stops.",
+          "min": 0,
+          "max": 1000,
+          "initial": 5,
+          "when": {
+            "param": "delivery",
+            "value": "at_least_once"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "param": "delivery",
+          "label": "When a worker fails",
+          "help": "Decides whether a job can get lost or can run twice.",
+          "options": [
+            {
+              "value": "at_most_once",
+              "label": "The job is lost"
+            },
+            {
+              "value": "at_least_once",
+              "label": "Another worker tries again"
+            }
+          ],
+          "initial": "at_most_once"
+        },
+        {
+          "param": "ordering",
+          "label": "Order of jobs",
+          "help": "In order means that jobs about the same item wait for each other.",
+          "options": [
+            {
+              "value": "standard",
+              "label": "Any order"
+            },
+            {
+              "value": "fifo",
+              "label": "In order for each item"
+            }
+          ],
+          "initial": "standard"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    },
+    {
+      "kind": "worker",
+      "label": "Worker",
+      "group": "Background work",
+      "description": "Takes jobs from a queue and does them in the background.",
+      "maxCount": 20,
+      "given": {},
+      "editable": [
+        {
+          "param": "instances",
+          "label": "Instances",
+          "help": "Copies running at the same time. With autoscaling, this is the smallest number.",
+          "min": 1,
+          "max": 200,
+          "initial": 2
+        },
+        {
+          "param": "concurrency",
+          "label": "Jobs at the same time",
+          "help": "How many jobs each instance does at once.",
+          "min": 1,
+          "max": 10000,
+          "initial": 4
+        },
+        {
+          "param": "serviceMs",
+          "label": "One job takes (ms)",
+          "help": "Without waiting for other components.",
+          "min": 0,
+          "max": 600000,
+          "initial": 50
+        },
+        {
+          "param": "errorRate",
+          "label": "Random failures (%)",
+          "help": "Share of requests that fail for no visible reason.",
+          "min": 0,
+          "max": 100,
+          "initial": 0,
+          "percent": true
+        },
+        {
+          "param": "maxInstances",
+          "label": "Most instances",
+          "help": "Autoscaling never goes above this number.",
+          "min": 1,
+          "max": 200,
+          "initial": 10,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        },
+        {
+          "param": "targetUtil",
+          "label": "Target load (%)",
+          "help": "Autoscaling adds instances when they are busier than this.",
+          "min": 0,
+          "max": 100,
+          "initial": 60,
+          "percent": true,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        },
+        {
+          "param": "scaleEveryS",
+          "label": "Checks every (s)",
+          "help": "How often autoscaling decides.",
+          "min": 1,
+          "max": 600,
+          "initial": 5,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        },
+        {
+          "param": "bootS",
+          "label": "Start time (s)",
+          "help": "How long a new instance needs before it takes requests.",
+          "min": 0,
+          "max": 600,
+          "initial": 10,
+          "when": {
+            "param": "autoscale",
+            "value": "on"
+          }
+        }
+      ],
+      "choices": [
+        {
+          "param": "calls",
+          "label": "Calls other components",
+          "help": "In order adds the waiting times. At the same time waits only for the slowest.",
+          "options": [
+            {
+              "value": "sequential",
+              "label": "One after another"
+            },
+            {
+              "value": "parallel",
+              "label": "At the same time"
+            }
+          ],
+          "initial": "sequential"
+        },
+        {
+          "param": "autoscale",
+          "label": "Autoscaling",
+          "help": "Adds instances when they are busy, and removes them later.",
+          "options": [
+            {
+              "value": "off",
+              "label": "Off"
+            },
+            {
+              "value": "on",
+              "label": "On"
+            }
+          ],
+          "initial": "off"
+        }
+      ],
+      "cost": {
+        "base": 0
+      }
+    }
+  ],
+  "examples": [
+    {
+      "id": "simple",
+      "title": "Users, a service and a database",
+      "summary": "The smallest useful system. A good place to start.",
+      "traffic": {
+        "rps": 1000,
+        "readPercent": 90,
+        "durationS": 20,
+        "clientTimeoutMs": 1000,
+        "spike": 1,
+        "failure": null
+      },
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "Users, a service and a database",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 120],
+            "params": {
+              "weight": 1
+            }
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Service",
+            "pos": [300, 120],
+            "params": {
+              "instances": 2,
+              "concurrency": 32,
+              "serviceMs": 5,
+              "queueLimit": 500,
+              "errorRate": 0,
+              "maxInstances": 10,
+              "targetUtil": 0.6,
+              "scaleEveryS": 5,
+              "bootS": 10,
+              "calls": "sequential",
+              "autoscale": "off"
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [600, 120],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 3,
+              "writeMs": 10,
+              "failoverS": 10,
+              "failover": "off",
+              "locks": "off"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          }
+        ]
+      }
+    },
+    {
+      "id": "cached-website",
+      "title": "A website with a CDN and a cache",
+      "summary": "Two layers of copies protect the database from repeated reads.",
+      "traffic": {
+        "rps": 20000,
+        "readPercent": 98,
+        "durationS": 20,
+        "clientTimeoutMs": 1000,
+        "spike": 1,
+        "failure": {
+          "componentId": "cache",
+          "type": "down"
+        }
+      },
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "A website with a CDN and a cache",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Visitors",
+            "pos": [0, 140],
+            "params": {
+              "weight": 1
+            }
+          },
+          {
+            "id": "cdn",
+            "kind": "cdn",
+            "label": "CDN",
+            "pos": [240, 140],
+            "params": {
+              "hitRatio": 0.7
+            }
+          },
+          {
+            "id": "lb",
+            "kind": "load_balancer",
+            "label": "Load balancer",
+            "pos": [480, 140],
+            "params": {
+              "policy": "round_robin"
+            }
+          },
+          {
+            "id": "web",
+            "kind": "service",
+            "label": "Web service",
+            "pos": [720, 140],
+            "params": {
+              "instances": 6,
+              "concurrency": 32,
+              "serviceMs": 5,
+              "queueLimit": 500,
+              "errorRate": 0,
+              "maxInstances": 10,
+              "targetUtil": 0.6,
+              "scaleEveryS": 5,
+              "bootS": 10,
+              "calls": "sequential",
+              "autoscale": "off"
+            }
+          },
+          {
+            "id": "cache",
+            "kind": "cache",
+            "label": "Cache",
+            "pos": [980, 40],
+            "params": {
+              "hitRatio": 0.9,
+              "capacityKeys": 10000,
+              "ttlS": 60,
+              "instances": 2,
+              "concurrency": 8,
+              "mode": "fixed",
+              "stampede": "none"
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [980, 240],
+            "params": {
+              "replicas": 1,
+              "connections": 20,
+              "readMs": 3,
+              "writeMs": 10,
+              "failoverS": 10,
+              "failover": "off",
+              "locks": "off"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "cdn"
+          },
+          {
+            "from": "cdn",
+            "to": "lb"
+          },
+          {
+            "from": "lb",
+            "to": "web"
+          },
+          {
+            "from": "web",
+            "to": "cache"
+          },
+          {
+            "from": "web",
+            "to": "db"
+          }
+        ]
+      }
+    },
+    {
+      "id": "background-jobs",
+      "title": "Slow work in the background",
+      "summary": "The user gets an answer at once. Workers finish the slow part later.",
+      "traffic": {
+        "rps": 300,
+        "readPercent": 20,
+        "durationS": 20,
+        "clientTimeoutMs": 1000,
+        "spike": 4,
+        "failure": null
+      },
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "Slow work in the background",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Users",
+            "pos": [0, 140],
+            "params": {
+              "weight": 1
+            }
+          },
+          {
+            "id": "api",
+            "kind": "service",
+            "label": "Upload service",
+            "pos": [260, 140],
+            "params": {
+              "instances": 2,
+              "concurrency": 32,
+              "serviceMs": 5,
+              "queueLimit": 500,
+              "errorRate": 0,
+              "maxInstances": 10,
+              "targetUtil": 0.6,
+              "scaleEveryS": 5,
+              "bootS": 10,
+              "calls": "sequential",
+              "autoscale": "off"
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [540, 40],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 3,
+              "writeMs": 10,
+              "failoverS": 10,
+              "failover": "off",
+              "locks": "off"
+            }
+          },
+          {
+            "id": "queue",
+            "kind": "queue",
+            "label": "Jobs",
+            "pos": [540, 240],
+            "params": {
+              "maxDepth": 100000,
+              "visibilityTimeoutMs": 30000,
+              "maxReceives": 5,
+              "delivery": "at_least_once",
+              "ordering": "standard"
+            }
+          },
+          {
+            "id": "worker",
+            "kind": "worker",
+            "label": "Image worker",
+            "pos": [800, 240],
+            "params": {
+              "instances": 4,
+              "concurrency": 8,
+              "serviceMs": 80,
+              "errorRate": 0,
+              "maxInstances": 10,
+              "targetUtil": 0.6,
+              "scaleEveryS": 5,
+              "bootS": 10,
+              "calls": "sequential",
+              "autoscale": "off"
+            }
+          },
+          {
+            "id": "files",
+            "kind": "object_storage",
+            "label": "File storage",
+            "pos": [1060, 240],
+            "params": {
+              "getMs": 30,
+              "putMs": 60,
+              "concurrency": 2000
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "api"
+          },
+          {
+            "from": "api",
+            "to": "db"
+          },
+          {
+            "from": "api",
+            "to": "queue",
+            "on": "write"
+          },
+          {
+            "from": "queue",
+            "to": "worker"
+          },
+          {
+            "from": "worker",
+            "to": "files"
+          }
+        ]
+      }
+    },
+    {
+      "id": "unreliable-partner",
+      "title": "A partner service that breaks",
+      "summary": "A time limit, a circuit breaker and a replacement answer keep the shop open.",
+      "traffic": {
+        "rps": 800,
+        "readPercent": 90,
+        "durationS": 20,
+        "clientTimeoutMs": 1000,
+        "spike": 1,
+        "failure": {
+          "componentId": "partner",
+          "type": "slow"
+        }
+      },
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "A partner service that breaks",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "Customers",
+            "pos": [0, 140],
+            "params": {
+              "weight": 1
+            }
+          },
+          {
+            "id": "shop",
+            "kind": "service",
+            "label": "Shop service",
+            "pos": [260, 140],
+            "params": {
+              "instances": 4,
+              "concurrency": 32,
+              "serviceMs": 5,
+              "queueLimit": 500,
+              "errorRate": 0,
+              "maxInstances": 10,
+              "targetUtil": 0.6,
+              "scaleEveryS": 5,
+              "bootS": 10,
+              "calls": "parallel",
+              "autoscale": "off"
+            }
+          },
+          {
+            "id": "db",
+            "kind": "database",
+            "label": "Database",
+            "pos": [540, 40],
+            "params": {
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 3,
+              "writeMs": 10,
+              "failoverS": 10,
+              "failover": "off",
+              "locks": "off"
+            }
+          },
+          {
+            "id": "breaker",
+            "kind": "circuit_breaker",
+            "label": "Circuit breaker",
+            "pos": [540, 240],
+            "params": {
+              "failureRatio": 0.5,
+              "minCalls": 20,
+              "openMs": 5000
+            }
+          },
+          {
+            "id": "partner",
+            "kind": "custom",
+            "label": "Suggestions",
+            "pos": [800, 240],
+            "params": {
+              "instances": 3,
+              "concurrency": 32,
+              "serviceMs": 30,
+              "queueLimit": 500,
+              "errorRate": 0,
+              "calls": "sequential"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "shop"
+          },
+          {
+            "from": "shop",
+            "to": "db"
+          },
+          {
+            "from": "shop",
+            "to": "breaker",
+            "on": "read",
+            "fallback": "on"
+          },
+          {
+            "from": "breaker",
+            "to": "partner",
+            "timeoutMs": 200
+          }
+        ]
+      }
+    },
+    {
+      "id": "chat",
+      "title": "A chat application",
+      "summary": "Mostly writes, so the messages are split over several databases.",
+      "traffic": {
+        "rps": 12000,
+        "readPercent": 40,
+        "durationS": 20,
+        "clientTimeoutMs": 1000,
+        "spike": 1,
+        "failure": null
+      },
+      "design": {
+        "schema": "loadsketch/design@1",
+        "name": "A chat application",
+        "nodes": [
+          {
+            "id": "users",
+            "kind": "client",
+            "label": "People",
+            "pos": [0, 140],
+            "params": {
+              "weight": 1
+            }
+          },
+          {
+            "id": "gw",
+            "kind": "api_gateway",
+            "label": "API gateway",
+            "pos": [250, 140],
+            "params": {
+              "instances": 3,
+              "concurrency": 256,
+              "serviceMs": 1,
+              "queueLimit": 1000
+            }
+          },
+          {
+            "id": "chat",
+            "kind": "service",
+            "label": "Chat service",
+            "pos": [510, 140],
+            "params": {
+              "instances": 12,
+              "concurrency": 32,
+              "serviceMs": 5,
+              "queueLimit": 500,
+              "errorRate": 0,
+              "maxInstances": 10,
+              "targetUtil": 0.6,
+              "scaleEveryS": 5,
+              "bootS": 10,
+              "calls": "sequential",
+              "autoscale": "off"
+            }
+          },
+          {
+            "id": "db",
+            "kind": "sharded_db",
+            "label": "Messages",
+            "pos": [790, 40],
+            "params": {
+              "shards": 8,
+              "replicas": 0,
+              "connections": 20,
+              "readMs": 3,
+              "writeMs": 10,
+              "failoverS": 10,
+              "failover": "off",
+              "locks": "off"
+            }
+          },
+          {
+            "id": "queue",
+            "kind": "queue",
+            "label": "Notifications",
+            "pos": [790, 240],
+            "params": {
+              "maxDepth": 100000,
+              "visibilityTimeoutMs": 30000,
+              "maxReceives": 5,
+              "delivery": "at_most_once",
+              "ordering": "standard"
+            }
+          },
+          {
+            "id": "push",
+            "kind": "worker",
+            "label": "Push sender",
+            "pos": [1050, 240],
+            "params": {
+              "instances": 12,
+              "concurrency": 32,
+              "serviceMs": 40,
+              "errorRate": 0,
+              "maxInstances": 10,
+              "targetUtil": 0.6,
+              "scaleEveryS": 5,
+              "bootS": 10,
+              "calls": "sequential",
+              "autoscale": "off"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": "users",
+            "to": "gw"
+          },
+          {
+            "from": "gw",
+            "to": "chat"
+          },
+          {
+            "from": "chat",
+            "to": "db"
+          },
+          {
+            "from": "chat",
+            "to": "queue",
+            "on": "write"
+          },
+          {
+            "from": "queue",
+            "to": "push"
+          }
+        ]
+      }
+    }
+  ]
+}

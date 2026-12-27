@@ -1,16 +1,8 @@
 import { useRef, useState } from 'react';
+import { navigate } from '../app/router.ts';
+import { toHash } from '../playground/share.ts';
+import { download } from '../ui/download.ts';
 import { localData, useWorkspace, useWorkspaceApi } from './workspace.ts';
-
-function download(name: string, data: unknown): void {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }),
-  );
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 export function DataMenu() {
   const api = useWorkspaceApi();
@@ -19,6 +11,26 @@ export function DataMenu() {
   const menu = useRef<HTMLDetailsElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<'reset' | 'delete' | null>(null);
+  /** Takes the design and its normal traffic along, so the learner can change everything. */
+  const openInPlayground = async () => {
+    const { document, pack } = api.getState();
+    const { run } = pack.scenarios[0];
+    const top = Math.max(...Object.values(run.mix ?? { all: 1 }));
+    const design = structuredClone(document.design);
+    for (const node of design.nodes) {
+      const share = run.mix?.[node.id];
+      if (share !== undefined) node.params = { ...node.params, weight: (share / top) * 100 };
+    }
+    const traffic = {
+      rps: Math.round(run.rps),
+      readPercent: Math.round(run.readRatio * 100),
+      durationS: Math.max(10, Math.round(run.durationS)),
+      clientTimeoutMs: Math.max(10, Math.round(run.clientTimeoutMs)),
+      spike: 1,
+      failure: null,
+    };
+    navigate(`playground/${await toHash({ title: document.title, design, traffic })}`);
+  };
   const close = () => {
     setConfirm(null);
     if (menu.current) menu.current.open = false;
@@ -33,6 +45,9 @@ export function DataMenu() {
           onClick={() => download(`${id}-design.json`, api.getState().document)}
         >
           Export design
+        </button>
+        <button type="button" onClick={() => void openInPlayground()}>
+          Open a copy in the playground
         </button>
         <button type="button" onClick={() => file.current?.click()}>
           Import design

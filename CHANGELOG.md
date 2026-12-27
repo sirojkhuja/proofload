@@ -4,6 +4,9 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- Playground: draw any system from 16 components, choose the traffic, break parts of it and share it with a link
+- Connections can have a time limit, retries and a fallback
+- Measurements for background jobs, complete answers and lost changes
 - New challenge: protect an API from one noisy client
 - Challenges can have several groups of users, with a target for each
 - Compare two attempts side by side, by [@shi1720](https://github.com/shi1720)

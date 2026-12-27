@@ -24,3 +24,10 @@ export function paramProblem(kind: string, param: string, value: ParamValue): st
   const [min, max] = spec.type === 'ratio' ? [0, 1] : [spec.min, spec.max];
   return value >= min && value <= max ? null : `must be between ${min} and ${max}`;
 }
+
+/** What the engine uses when a design leaves a setting out. Times are given as their average. */
+export function engineDefault(kind: string, param: string): number | string | undefined {
+  if (!isKnownKind(kind) || !Object.hasOwn(KINDS[kind].params, param)) return undefined;
+  const spec = KINDS[kind].params[param];
+  return spec.type === 'dist' ? spec.default.mean : spec.default;
+}

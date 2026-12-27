@@ -1,12 +1,16 @@
-import type { Challenge, ScenarioFile } from '@proofload/challenge-schema';
+import { toShown, type Challenge, type ScenarioFile } from '@proofload/challenge-schema';
 import {
   componentName,
   stableStringify,
   type Architecture,
   type Component,
+  type Connection,
 } from '@proofload/domain';
 import { checkWithEngine } from '@proofload/simulator-adapter';
 import { designCost } from './cost.ts';
+
+/** Kinds that keep data for good. */
+export const STORES: ReadonlySet<string> = new Set(['database', 'sharded_db', 'object_storage']);
 
 export interface RuleResult {
   ruleId: string;
@@ -53,8 +57,10 @@ const allowedFor = (challenge: Challenge, node: Component) =>
   challenge.components.find((c) => c.kind === node.kind);
 
 const numberProblems = (challenge: Challenge, node: Component): Problem[] =>
-  (allowedFor(challenge, node)?.editable ?? []).flatMap(({ param, label, min, max }) => {
-    const value = node.params?.[param];
+  (allowedFor(challenge, node)?.editable ?? []).flatMap((field) => {
+    const { param, label, min, max } = field;
+    const stored = node.params?.[param];
+    const value = typeof stored === 'number' ? toShown(field, stored) : stored;
     const ok = typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
     if (ok) return [];
     const message = `${label} on ${componentName(node)} must be a whole number from ${min} to ${max}.`;
@@ -75,18 +81,24 @@ const reaches =
     const clients = design.nodes.filter((n) => n.kind === 'client');
     const cutOff = clients.filter((client) => {
       const ids = reachable(design, op, [client.id]);
-      return !design.nodes.some((n) => n.kind === 'database' && ids.has(n.id));
+      return !design.nodes.some((n) => STORES.has(n.kind) && ids.has(n.id));
     });
     if (clients.length > 0 && cutOff.length === 0) return [];
     const who =
       cutOff.length === clients.length ? 'the users' : cutOff.map(componentName).join(' and ');
     return [
       {
-        message: `No ${op} path connects ${who} to a database.`,
+        message: `No ${op} path connects ${who} to a place that stores data.`,
         ...(cutOff.length < clients.length ? { componentIds: cutOff.map((n) => n.id) } : {}),
       },
     ];
   };
+
+const CONNECTION_SETTINGS = [
+  'timeoutMs',
+  'retries',
+  'fallback',
+] as const satisfies (keyof Connection)[];
 
 export const RULES: Rule[] = [
   {
@@ -177,17 +189,36 @@ export const RULES: Rule[] = [
       ),
   },
   {
-    id: 'reads-reach-database',
-    title: 'Reads can reach the database',
+    id: 'connection-settings',
+    title: 'Connections use only the available settings',
     level: 'fail',
-    passed: 'There is a read path from the users to a database.',
+    passed: 'Connection settings match the brief.',
+    check: (challenge, design) => {
+      const allowed = new Set<string>(challenge.connectionSettings);
+      const nameOf = (id: string) => {
+        const node = design.nodes.find((n) => n.id === id);
+        return node ? componentName(node) : id;
+      };
+      return design.edges.flatMap((edge) =>
+        CONNECTION_SETTINGS.filter((s) => edge[s] !== undefined && !allowed.has(s)).map((s) => ({
+          message: `"${s}" cannot be set between ${nameOf(edge.from)} and ${nameOf(edge.to)}.`,
+          componentIds: [edge.from, edge.to],
+        })),
+      );
+    },
+  },
+  {
+    id: 'reads-reach-database',
+    title: 'Reads can reach the stored data',
+    level: 'fail',
+    passed: 'There is a read path from the users to the stored data.',
     check: reaches('read'),
   },
   {
     id: 'writes-reach-database',
-    title: 'Writes can reach the database',
+    title: 'Writes can reach the stored data',
     level: 'fail',
-    passed: 'There is a write path from the users to a database.',
+    passed: 'There is a write path from the users to the stored data.',
     check: reaches('write'),
   },
   {
@@ -249,13 +280,23 @@ export const RULES: Rule[] = [
   },
 ];
 
-/** Runs every rule. The scenario only supplies valid traffic for the engine's own checks. */
+/** The rules that make sense without a challenge. */
+export const GENERAL_RULES: ReadonlySet<string> = new Set([
+  'engine-valid',
+  'setting-range',
+  'unused-components',
+  'cache-receives-reads',
+  'single-service-instance',
+]);
+
+/** Runs every rule, or only the named ones. The scenario only supplies valid traffic for the engine's own checks. */
 export const runRules = (
   challenge: Challenge,
   design: Architecture,
   scenario: ScenarioFile,
+  only?: ReadonlySet<string>,
 ): RuleResult[] =>
-  RULES.map((rule) => {
+  RULES.filter((rule) => !only || only.has(rule.id)).map((rule) => {
     const problems = rule.check(challenge, design, scenario);
     return {
       ruleId: rule.id,

@@ -35,6 +35,34 @@ export const METRICS = {
     basis: 'measured',
     definition: '99% of successful requests were faster than this. Includes network time.',
   },
+  full_answer_rate: {
+    label: 'Complete answers',
+    unit: '%',
+    scope: 'system',
+    basis: 'measured',
+    definition: 'Share of user requests that succeeded without a replacement answer.',
+  },
+  job_finish_rate: {
+    label: 'Background jobs finished',
+    unit: '%',
+    scope: 'system',
+    basis: 'measured',
+    definition: 'Of the jobs that left the queue or still wait in it, the share that finished.',
+  },
+  job_delay_p95_ms: {
+    label: 'Background delay (p95)',
+    unit: 'ms',
+    scope: 'system',
+    basis: 'measured',
+    definition: '95% of finished background jobs were done this soon after they entered the queue.',
+  },
+  lost_writes: {
+    label: 'Lost changes',
+    unit: '',
+    scope: 'system',
+    basis: 'measured',
+    definition: 'Changes that users were told are saved, but that disappeared in a failure.',
+  },
   retries: {
     label: 'Retries',
     unit: '',
@@ -86,6 +114,12 @@ export const METRICS = {
   },
 } as const;
 export type MetricKey = keyof typeof METRICS;
+
+/** Only a design with a queue has background work to measure. */
+export const BACKGROUND_METRICS: ReadonlySet<MetricKey> = new Set([
+  'job_finish_rate',
+  'job_delay_p95_ms',
+]);
 
 export interface Metric {
   key: MetricKey;

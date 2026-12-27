@@ -1,5 +1,6 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { componentName, type Component, type Frame } from '@proofload/domain';
+import { STORES } from '@proofload/evaluator';
 import { KindIcon } from '../ui/icons.tsx';
 
 export type ComponentNodeType = Node<
@@ -13,7 +14,19 @@ export type ComponentNodeType = Node<
 >;
 
 /** Kinds without processing slots are never "busy", so they show no load bar. */
-const HAS_SLOTS = new Set(['service', 'cache', 'database', 'worker']);
+const HAS_SLOTS = new Set([
+  'service',
+  'cache',
+  'database',
+  'worker',
+  'api_gateway',
+  'function',
+  'custom',
+  'sharded_db',
+  'object_storage',
+]);
+const count = (n: number, one: string) =>
+  `${n.toLocaleString('en-US')} ${one}${n === 1 ? '' : 's'}`;
 
 function size({ kind, params }: Component): string {
   if (kind === 'database') {
@@ -24,8 +37,14 @@ function size({ kind, params }: Component): string {
   }
   if (kind === 'rate_limiter')
     return `${Number(params?.ratePerSec).toLocaleString('en-US')}/s ${params?.scope === 'per_client' ? 'per client' : 'shared'}`;
+  if (kind === 'sharded_db') return count(Number(params?.shards ?? 4), 'shard');
+  if (kind === 'cdn')
+    return `answers ${Math.round(Number(params?.hitRatio ?? 0.8) * 100)}% of reads`;
   const n = params?.instances;
-  return typeof n === 'number' ? `${n} instance${n === 1 ? '' : 's'}` : '';
+  if (typeof n !== 'number') return '';
+  if (params?.autoscale === 'on')
+    return `${n} to ${count(Number(params.maxInstances), 'instance')}`;
+  return count(n, 'instance');
 }
 
 export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) {
@@ -62,7 +81,7 @@ export function ComponentNode({ data, selected }: NodeProps<ComponentNodeType>) 
           </span>
         </div>
       )}
-      {component.kind !== 'database' && <Handle type="source" position={Position.Right} />}
+      {!STORES.has(component.kind) && <Handle type="source" position={Position.Right} />}
     </div>
   );
 }

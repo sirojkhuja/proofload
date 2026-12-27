@@ -7,6 +7,7 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
+    "@proofload/challenge-schema": "workspace:*",
     "@proofload/domain": "workspace:*",
     "@proofload/evaluator": "workspace:*",
     "@proofload/review-contracts": "workspace:*",

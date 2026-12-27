@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import type { AllowedComponent } from '@proofload/challenge-schema';
+import { Fragment, useState } from 'react';
+import { toShown, toStored, type AllowedComponent } from '@proofload/challenge-schema';
 import { componentName, connectionId, type ParamValue } from '@proofload/domain';
 import { addCost } from '@proofload/evaluator';
 import { KindIcon, StatusIcon } from '../ui/icons.tsx';
-import { useWorkspace } from './workspace.ts';
+import { canRemove, useWorkspace } from './workspace.ts';
 
 const points = (n: number) => `${n} point${n === 1 ? '' : 's'}`;
 
 export function Build() {
+  const free = useWorkspace((w) => !!w.traffic);
   const selection = useWorkspace((w) => w.selection);
   const setStep = useWorkspace((w) => w.setStep);
   return (
@@ -27,7 +28,7 @@ export function Build() {
       )}
       <Palette />
       <Checks />
-      <Hints />
+      {!free && <Hints />}
       <button type="button" className="primary" onClick={() => setStep('test')}>
         Go to the tests
       </button>
@@ -49,27 +50,37 @@ function Palette() {
   const { challenge } = useWorkspace((w) => w.pack);
   const nodes = useWorkspace((w) => w.document.design.nodes);
   const add = useWorkspace((w) => w.addComponent);
+  const free = useWorkspace((w) => !!w.traffic);
+  const groups = Map.groupBy(
+    challenge.components.filter((c) => free || c.kind !== 'client'),
+    (c) => c.group,
+  );
   return (
     <section>
       <h3>Add a component</h3>
-      <ul className="palette">
-        {challenge.components
-          .filter((c) => c.kind !== 'client')
-          .map((c) => {
-            const full = nodes.filter((n) => n.kind === c.kind).length >= c.maxCount;
-            return (
-              <li key={c.kind}>
-                <button type="button" onClick={() => add(c.kind)} disabled={full}>
-                  <KindIcon kind={c.kind} size={24} />
-                  <span>
-                    <strong>{c.label}</strong>
-                    <span className="small">{full ? 'Already in your design' : costText(c)}</span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-      </ul>
+      {[...groups].map(([group, components]) => (
+        <Fragment key={group ?? ''}>
+          {group && <h4>{group}</h4>}
+          <ul className="palette">
+            {components.map((c) => {
+              const full = nodes.filter((n) => n.kind === c.kind).length >= c.maxCount;
+              return (
+                <li key={c.kind}>
+                  <button type="button" onClick={() => add(c.kind)} disabled={full}>
+                    <KindIcon kind={c.kind} size={24} />
+                    <span>
+                      <strong>{c.label}</strong>
+                      <span className="small">
+                        {free ? c.description : full ? 'Already in your design' : costText(c)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Fragment>
+      ))}
     </section>
   );
 }
@@ -84,6 +95,16 @@ const GIVEN_LABELS: Record<string, (v: ParamValue) => string> = {
   burst: (v) => `Allows short bursts of ${Number(v).toLocaleString('en-US')} requests`,
 };
 
+const settingText = (e: { on?: string; timeoutMs?: number; retries?: number; fallback?: string }) =>
+  [
+    e.on && e.on !== 'all' ? `${e.on}s only` : 'reads and writes',
+    e.timeoutMs ? `waits up to ${e.timeoutMs.toLocaleString('en-US')} ms` : '',
+    e.retries ? `tries ${e.retries + 1} times` : '',
+    e.fallback === 'on' ? 'can do without it' : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+
 function ComponentSettings({ id }: { id: string }) {
   const { challenge } = useWorkspace((w) => w.pack);
   const design = useWorkspace((w) => w.document.design);
@@ -92,6 +113,8 @@ function ComponentSettings({ id }: { id: string }) {
   const remove = useWorkspace((w) => w.removeComponent);
   const connect = useWorkspace((w) => w.connect);
   const select = useWorkspace((w) => w.select);
+  const free = useWorkspace((w) => !!w.traffic);
+  const removable = useWorkspace((w) => !!node && canRemove(w, node));
   const [name, setName] = useState(node?.label ?? '');
   const [error, setError] = useState<string | null>(null);
   if (!node) return null;
@@ -104,6 +127,11 @@ function ComponentSettings({ id }: { id: string }) {
   const targets = design.nodes.filter(
     (n) => n.id !== id && n.kind !== 'client' && !outgoing.some((e) => e.to === n.id),
   );
+  /** Some settings only matter while another one has a certain value. */
+  const applies = ({ when }: { when?: { param: string; value: string } }) =>
+    !when || node.params?.[when.param] === when.value;
+  const shownValue = (e: AllowedComponent['editable'][number]) =>
+    toShown(e, Number(node.params?.[e.param] ?? toStored(e, e.min)));
   const saveName = () => name.trim() && name !== node.label && rename(id, name.trim());
 
   return (
@@ -114,7 +142,8 @@ function ComponentSettings({ id }: { id: string }) {
       <h2>{componentName(node)}</h2>
       {allowed && (
         <p>
-          {allowed.description} Uses {points(addCost(node, allowed))}.
+          {allowed.description}
+          {!free && ` Uses ${points(addCost(node, allowed))}.`}
         </p>
       )}
       <label htmlFor="component-name">Name</label>
@@ -126,17 +155,19 @@ function ComponentSettings({ id }: { id: string }) {
         onBlur={saveName}
         onKeyDown={(e) => e.key === 'Enter' && saveName()}
       />
-      {allowed?.editable.map((e) => (
-        <NumberField
-          key={e.param}
-          id={id}
-          field={e}
-          value={Number(node.params?.[e.param] ?? e.min)}
-        />
-      ))}
-      {allowed?.choices.map((c) => (
+      {allowed?.editable
+        .filter((e) => !e.when && applies(e))
+        .map((e) => (
+          <NumberField key={e.param} id={id} field={e} value={shownValue(e)} />
+        ))}
+      {allowed?.choices.filter(applies).map((c) => (
         <ChoiceField key={c.param} id={id} field={c} value={String(node.params?.[c.param] ?? '')} />
       ))}
+      {allowed?.editable
+        .filter((e) => e.when && applies(e))
+        .map((e) => (
+          <NumberField key={e.param} id={id} field={e} value={shownValue(e)} />
+        ))}
       {allowed && Object.keys(allowed.given).some((k) => GIVEN_LABELS[k]) && (
         <>
           <h3>Fixed in this challenge</h3>
@@ -157,9 +188,7 @@ function ComponentSettings({ id }: { id: string }) {
               onClick={() => select({ type: 'connection', id: connectionId(e) })}
             >
               {nameOf(e.to)}
-              <span className="small">
-                {e.on && e.on !== 'all' ? `${e.on}s only` : 'reads and writes'}
-              </span>
+              <span className="small">{settingText(e)}</span>
             </button>
           </li>
         ))}
@@ -191,7 +220,7 @@ function ComponentSettings({ id }: { id: string }) {
       <p role="alert" className="error">
         {error}
       </p>
-      {node.kind !== 'client' && (
+      {removable && (
         <button type="button" className="danger" onClick={() => remove(id)}>
           Remove {componentName(node)}
         </button>
@@ -213,10 +242,14 @@ function NumberField({
   const inputId = `setting-${field.param}`;
   const set = (n: number) => {
     if (Number.isFinite(n))
-      setParam(id, field.param, Math.min(field.max, Math.max(field.min, Math.round(n))));
+      setParam(
+        id,
+        field.param,
+        toStored(field, Math.min(field.max, Math.max(field.min, Math.round(n)))),
+      );
   };
-  const big = field.max > 1000;
-  const step = big ? 1000 : 1;
+  // One tenth of the size of the number, so 2,500 moves by 100 and 20 moves by 1.
+  const step = value < 100 ? 1 : 10 ** (Math.floor(Math.log10(value)) - 1);
   return (
     <div className="field">
       <label htmlFor={inputId}>{field.label}</label>
@@ -295,6 +328,8 @@ function ConnectionSettings({ id }: { id: string }) {
   const design = useWorkspace((w) => w.document.design);
   const edge = design.edges.find((e) => connectionId(e) === id);
   const setCarries = useWorkspace((w) => w.setCarries);
+  const setConnection = useWorkspace((w) => w.setConnection);
+  const settings = useWorkspace((w) => w.pack.challenge.connectionSettings);
   const disconnect = useWorkspace((w) => w.disconnect);
   const select = useWorkspace((w) => w.select);
   if (!edge) return null;
@@ -324,10 +359,80 @@ function ConnectionSettings({ id }: { id: string }) {
           </label>
         ))}
       </fieldset>
+      {settings.includes('timeoutMs') && (
+        <ConnectionNumber
+          id="connection-timeout"
+          label="Stop waiting after (ms)"
+          help="0 means it waits as long as the call takes."
+          max={60_000}
+          value={edge.timeoutMs ?? 0}
+          onChange={(timeoutMs) => setConnection(id, { timeoutMs })}
+        />
+      )}
+      {settings.includes('retries') && (
+        <ConnectionNumber
+          id="connection-retries"
+          label="Try again"
+          help="How many more times to try when a call fails. Every try is extra traffic."
+          max={10}
+          value={edge.retries ?? 0}
+          onChange={(retries) => setConnection(id, { retries })}
+        />
+      )}
+      {settings.includes('fallback') && (
+        <div className="field">
+          <label htmlFor="connection-fallback">If the call fails for good</label>
+          <select
+            id="connection-fallback"
+            value={edge.fallback ?? 'off'}
+            onChange={(e) => setConnection(id, { fallback: e.target.value as 'off' | 'on' })}
+          >
+            <option value="off">The whole request fails</option>
+            <option value="on">Continue without this part</option>
+          </select>
+          <p className="small">
+            Continuing gives users a simpler answer. Use it only for parts they can do without.
+          </p>
+        </div>
+      )}
       <button type="button" className="danger" onClick={() => disconnect(id)}>
         Remove connection
       </button>
     </section>
+  );
+}
+
+function ConnectionNumber(props: {
+  id: string;
+  label: string;
+  help: string;
+  max: number;
+  value: number;
+  onChange: (value: number) => void;
+}) {
+  const { id, label, help, max, value, onChange } = props;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        key={value}
+        id={id}
+        type="number"
+        min={0}
+        max={max}
+        defaultValue={value}
+        aria-describedby={`${id}-help`}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onBlur={(e) => {
+          const n = Math.min(max, Math.max(0, Math.round(e.target.valueAsNumber) || 0));
+          e.target.value = String(n);
+          if (n !== value) onChange(n);
+        }}
+      />
+      <p id={`${id}-help`} className="small">
+        {help}
+      </p>
+    </div>
   );
 }
 

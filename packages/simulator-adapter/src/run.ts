@@ -18,6 +18,7 @@ const MODEL_LIMITS = [
 ];
 const MAX_EVENTS = 40_000_000;
 const SLICE_MS = 250;
+const STORES = new Set(['database', 'sharded_db']);
 
 export interface RunOptions {
   onProgress?: (share: number) => void;
@@ -115,6 +116,28 @@ export async function runScenario(
     { key: 'throughput_rps', value: summary.throughputRps },
     { key: 'retries', value: Object.values(result.edges).reduce((n, e) => n + e.retries, 0) },
   ];
+  if (summary.degraded !== undefined && summary.ok > 0) {
+    const complete = 1 - summary.degraded / summary.ok;
+    systemMetrics.push({
+      key: 'full_answer_rate',
+      value: (1 - summary.errorRate) * complete * 100,
+    });
+  }
+  const queues = Object.values(result.nodes).filter((n) => n.kind === 'queue');
+  if (queues.length > 0) {
+    const total = (pick: (n: NodeResult) => number | undefined) =>
+      queues.reduce((n, q) => n + (pick(q) ?? 0), 0);
+    const finished = total((q) => q.asyncOk);
+    const all = finished + total((q) => q.asyncFail) + total((q) => q.queueDepthEnd);
+    if (all > 0) systemMetrics.push({ key: 'job_finish_rate', value: (finished / all) * 100 });
+    if (finished > 0) {
+      systemMetrics.push({ key: 'job_delay_p95_ms', value: summary.asyncLatencyMs.p95 });
+    }
+  }
+  if (file.faults.some((f) => f.type === 'down' && STORES.has(f.targetKind))) {
+    const lost = Object.values(result.nodes).reduce((n, r) => n + (r.lostWrites ?? 0), 0);
+    systemMetrics.push({ key: 'lost_writes', value: lost });
+  }
   // With no successful request there is no latency to report.
   if (summary.ok > 0) {
     const { p50, p95, p99 } = summary.latencyMs;

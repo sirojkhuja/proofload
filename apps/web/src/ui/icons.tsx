@@ -13,6 +13,18 @@ const KIND_ICONS: Record<string, ReactNode> = {
   worker: (
     <path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
   ),
+  dns: (
+    <path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" />
+  ),
+  cdn: <path d="M7 18a4 4 0 0 1-.6-8A6 6 0 0 1 18 9.5 4.3 4.3 0 0 1 17.5 18zM12 11v7M9 14h6" />,
+  api_gateway: <path d="M5 21V8a7 7 0 0 1 14 0v13M9 21V9a3 3 0 0 1 6 0v12M3 21h18" />,
+  function: <path d="M8 20c3 0 3-3 3.5-8S13 4 16 4M7 11h8" />,
+  custom: <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" />,
+  circuit_breaker: <path d="M3 16h5l7-8M16 16h5M8 16h.01M16 16h.01" />,
+  sharded_db: (
+    <path d="M3 6c0-1.1 1.8-2 4-2s4 .9 4 2-1.8 2-4 2-4-.9-4-2zM3 6v11c0 1.1 1.8 2 4 2s4-.9 4-2V6M13 6c0-1.1 1.8-2 4-2s4 .9 4 2-1.8 2-4 2-4-.9-4-2zM13 6v11c0 1.1 1.8 2 4 2s4-.9 4-2V6" />
+  ),
+  object_storage: <path d="M3 5h18v4H3zM5 9v11h14V9M9.5 13h5" />,
   rate_limiter: <path d="M4 17a8 8 0 1 1 16 0M12 17l4-6M4 17h2M18 17h2" />,
 };
 

@@ -1,23 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import type { StoreApi } from 'zustand';
 import type { ChallengePackage } from '@proofload/challenge-schema';
-import { designCost } from '@proofload/evaluator';
 import { challenges } from '../app/content.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
 import { Brief } from './Brief.tsx';
 import { Build } from './Build.tsx';
 import { DataMenu } from './DataMenu.tsx';
 import { Explain } from './Explain.tsx';
+import { Steps, Toolbar } from './Lab.tsx';
 import { Review } from './Review.tsx';
 import { reviewSession } from './review-session.ts';
 import { Playback, Test } from './Test.tsx';
 import {
   WorkspaceContext,
-  isStale,
   openWorkspace,
   useWorkspace,
   type Step,
-  type Workspace,
+  type WorkspaceApi,
 } from './workspace.ts';
 
 const STEPS: { id: Step; label: string }[] = [
@@ -41,9 +39,9 @@ export default function ChallengePage({ id }: { id: string }) {
 }
 
 function Loaded({ pack }: { pack: ChallengePackage }) {
-  const [api, setApi] = useState<StoreApi<Workspace> | null>(null);
+  const [api, setApi] = useState<WorkspaceApi | null>(null);
   useEffect(() => {
-    let current: StoreApi<Workspace> | null = null;
+    let current: WorkspaceApi | null = null;
     let gone = false;
     void openWorkspace(pack).then((opened) => {
       if (gone) return;
@@ -54,6 +52,7 @@ function Loaded({ pack }: { pack: ChallengePackage }) {
       gone = true;
       reviewSession.clear();
       current?.getState().cancel();
+      current?.flush();
     };
   }, [pack]);
 
@@ -73,7 +72,6 @@ function Loaded({ pack }: { pack: ChallengePackage }) {
 
 function Lab() {
   const step = useWorkspace((w) => w.step);
-  const setStep = useWorkspace((w) => w.setStep);
   const { challenge } = useWorkspace((w) => w.pack);
   const panel = useRef<HTMLElement>(null);
   const Panel = PANELS[step];
@@ -87,21 +85,7 @@ function Lab() {
     <main id="main" className="lab">
       <div className="lab-bar">
         <h1>{challenge.title}</h1>
-        <nav aria-label="Steps">
-          <ol className="steps">
-            {STEPS.map(({ id, label }) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-current={id === step ? 'step' : undefined}
-                  onClick={() => setStep(id)}
-                >
-                  {label}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <Steps steps={STEPS} />
         <DataMenu />
       </div>
       <section className="panel" ref={panel} aria-label={STEPS.find((s) => s.id === step)?.label}>
@@ -113,52 +97,5 @@ function Lab() {
         <Playback />
       </section>
     </main>
-  );
-}
-
-function Toolbar() {
-  const pack = useWorkspace((w) => w.pack);
-  const design = useWorkspace((w) => w.document.design);
-  const undo = useWorkspace((w) => w.undo);
-  const redo = useWorkspace((w) => w.redo);
-  const canUndo = useWorkspace((w) => w.past.length > 0);
-  const canRedo = useWorkspace((w) => w.future.length > 0);
-  const stale = useWorkspace(isStale);
-  const unsaved = useWorkspace((w) => w.saveState === 'unavailable');
-  const cost = designCost(pack.challenge, design);
-  const budget = pack.challenge.requirements.budgetPoints;
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const typing =
-        event.target instanceof HTMLElement && event.target.closest('input, textarea, select');
-      if (typing || !(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 'z') return;
-      event.preventDefault();
-      if (event.shiftKey) redo();
-      else undo();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [undo, redo]);
-
-  return (
-    <div className="toolbar">
-      <button type="button" onClick={undo} disabled={!canUndo}>
-        Undo
-      </button>
-      <button type="button" onClick={redo} disabled={!canRedo}>
-        Redo
-      </button>
-      <p className={cost > budget ? 'cost over' : 'cost'}>
-        <strong>
-          {cost} of {budget}
-        </strong>{' '}
-        points{cost > budget ? ', over budget' : ''}
-      </p>
-      <p className="notice" role="status">
-        {stale && 'Design changed since the last test.'}
-        {unsaved && ' Your browser is not saving this work.'}
-      </p>
-    </div>
   );
 }

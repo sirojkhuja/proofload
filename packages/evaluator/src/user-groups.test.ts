@@ -21,7 +21,7 @@ describe('rules with several groups of users', () => {
     expect(found).toMatchObject([
       {
         ruleId: 'writes-reach-database',
-        message: 'No write path connects Partner script to a database.',
+        message: 'No write path connects Partner script to a place that stores data.',
       },
     ]);
   });

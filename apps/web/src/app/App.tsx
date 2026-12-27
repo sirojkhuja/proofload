@@ -4,6 +4,7 @@ import { catalogue } from './catalogue.ts';
 import { REPO_URL, href, navigate, usePath } from './router.ts';
 
 const ChallengePage = lazy(() => import('../challenge/ChallengePage.tsx'));
+const PlaygroundPage = lazy(() => import('../playground/PlaygroundPage.tsx'));
 
 export function Link({
   to,
@@ -49,7 +50,9 @@ export function App() {
   const challenge = catalogue.find((c) => c.id === id);
   const title = challenge
     ? `${challenge.title} | Proofload`
-    : 'Proofload: learn system design by testing it';
+    : path === 'playground'
+      ? 'Playground | Proofload'
+      : 'Proofload: learn system design by testing it';
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -65,6 +68,7 @@ export function App() {
           Proofload
         </Link>
         <nav aria-label="Main">
+          <Link to="playground/">Playground</Link>
           <a href={REPO_URL}>GitHub</a>
         </nav>
       </header>
@@ -78,6 +82,16 @@ export function App() {
             }
           >
             <ChallengePage key={challenge.id} id={challenge.id} />
+          </Suspense>
+        ) : path === 'playground' ? (
+          <Suspense
+            fallback={
+              <main id="main" className="page message">
+                Opening the playground…
+              </main>
+            }
+          >
+            <PlaygroundPage />
           </Suspense>
         ) : path === '' ? (
           <Home />

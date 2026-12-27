@@ -13,9 +13,14 @@ export function Home() {
             Build an architecture, run traffic through it and see what breaks. Then explain your
             choices and find out what you missed.
           </p>
-          <Link to="challenges/url-shortener" className="button primary">
-            Start with a URL shortener
-          </Link>
+          <div className="button-row">
+            <Link to="challenges/url-shortener" className="button primary">
+              Start with a URL shortener
+            </Link>
+            <Link to="playground/" className="button">
+              Try your own idea
+            </Link>
+          </div>
           <p className="small">Free and open source. No account needed.</p>
         </div>
         <LoadRig />
@@ -42,6 +47,17 @@ export function Home() {
           <a href={`${REPO_URL}/blob/main/docs/authoring/README.md`}>write one</a> without changing
           any code.
         </p>
+      </section>
+
+      <section className="band playground-band">
+        <h2>Playground</h2>
+        <p>
+          Draw any system you like from 16 components, choose the traffic, break parts of it and see
+          what happens. Send it to someone with a link.
+        </p>
+        <Link to="playground/" className="button primary">
+          Open the playground
+        </Link>
       </section>
 
       <section className="band how">

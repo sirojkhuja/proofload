@@ -13,34 +13,26 @@ import { isStale, useWorkspace } from './workspace.ts';
 
 const iconFor = (s: RequirementResult['status']) => (s === 'pass' || s === 'fail' ? s : 'none');
 
+/** The first numbers to look at when a design has no targets. */
+const HEADLINES: ReadonlySet<string> = new Set([
+  'success_rate',
+  'full_answer_rate',
+  'p50_latency_ms',
+  'p95_latency_ms',
+  'job_finish_rate',
+  'job_delay_p95_ms',
+  'lost_writes',
+]);
+
 export function Test() {
   const pack = useWorkspace((w) => w.pack);
-  const running = useWorkspace((w) => w.running);
-  const error = useWorkspace((w) => w.runError);
   const result = useWorkspace((w) => w.result);
-  const run = useWorkspace((w) => w.run);
-  const cancel = useWorkspace((w) => w.cancel);
   const setStep = useWorkspace((w) => w.setStep);
   const stale = useWorkspace(isStale);
   return (
     <>
       <h2>Test your design</h2>
-      {running ? (
-        <div className="running">
-          <label htmlFor="run-progress">Running the tests…</label>
-          <progress id="run-progress" value={running.share} max={1} />
-          <button type="button" onClick={cancel}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <button type="button" className="primary" onClick={() => void run()}>
-          {result ? 'Run the tests again' : 'Run the tests'}
-        </button>
-      )}
-      <p role="alert" className="error">
-        {error}
-      </p>
+      <RunControls />
       {result ? (
         <>
           <Verdict />
@@ -66,6 +58,34 @@ export function Test() {
         </ul>
       )}
       <Attempts />
+    </>
+  );
+}
+
+export function RunControls() {
+  const running = useWorkspace((w) => w.running);
+  const error = useWorkspace((w) => w.runError);
+  const again = useWorkspace((w) => !!w.result);
+  const run = useWorkspace((w) => w.run);
+  const cancel = useWorkspace((w) => w.cancel);
+  return (
+    <>
+      {running ? (
+        <div className="running">
+          <label htmlFor="run-progress">Running the tests…</label>
+          <progress id="run-progress" value={running.share} max={1} />
+          <button type="button" onClick={cancel}>
+            Cancel
+          </button>
+        </div>
+      ) : (
+        <button type="button" className="primary" onClick={() => void run()}>
+          {again ? 'Run the tests again' : 'Run the tests'}
+        </button>
+      )}
+      <p role="alert" className="error">
+        {error}
+      </p>
     </>
   );
 }
@@ -96,7 +116,7 @@ export function Verdict() {
   );
 }
 
-function ScenarioResult({ id }: { id: string }) {
+export function ScenarioResult({ id }: { id: string }) {
   const scenario = useWorkspace((w) => w.pack.scenarios.find((s) => s.id === id)!);
   const run = useWorkspace((w) => w.result?.runs.find((r) => r.scenarioId === id));
   const requirements = useWorkspace((w) => w.result?.outcome.requirements);
@@ -104,6 +124,8 @@ function ScenarioResult({ id }: { id: string }) {
   const playback = useWorkspace((w) => w.playback);
   const setPlayback = useWorkspace((w) => w.setPlayback);
   const stale = useWorkspace(isStale);
+  const free = useWorkspace((w) => !!w.traffic);
+  const first = useWorkspace((w) => w.pack.scenarios[0].id === id);
   const mine = requirements?.filter((r) => r.scenarioId === id) ?? [];
   if (!run) {
     return (
@@ -114,11 +136,27 @@ function ScenarioResult({ id }: { id: string }) {
     );
   }
   const reason = run.diagnostics.find((d) => d.code === 'bottleneck');
-  const failed = mine.some((r) => r.status === 'fail');
+  const success = run.systemMetrics.find((m) => m.key === 'success_rate')?.value ?? 100;
+  // Without targets, explain the weakest point whenever some users were turned away.
+  const failed = free ? success < 99.9 : mine.some((r) => r.status === 'fail');
+  // Advice about the diagram is the same in every test, so show it once.
+  const advice = free && first ? run.diagnostics.filter((d) => d.code !== 'bottleneck') : [];
   const showing = playback?.scenarioId === id;
   return (
     <section className={showing ? 'scenario showing' : 'scenario'}>
       <h3>{scenario.title}</h3>
+      {free && (
+        <dl className="numbers">
+          {run.systemMetrics
+            .filter((m) => HEADLINES.has(m.key))
+            .map((m) => (
+              <div key={m.key}>
+                <dt>{METRICS[m.key].label}</dt>
+                <dd>{formatMetric(m)}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
       <ul className="checks">
         {mine.map((r) => (
           <li key={r.requirementId} className="row">
@@ -139,6 +177,11 @@ function ScenarioResult({ id }: { id: string }) {
         ))}
       </ul>
       {failed && reason && <p>{reason.message}</p>}
+      {advice.map((d) => (
+        <p key={d.message} className="small">
+          {d.message}
+        </p>
+      ))}
       {!stale && !showing && (
         <button
           type="button"
@@ -188,7 +231,7 @@ function ScenarioResult({ id }: { id: string }) {
   );
 }
 
-function RunDetails({ runs }: { runs: SimulationEvidence[] }) {
+export function RunDetails({ runs }: { runs: SimulationEvidence[] }) {
   const [first] = runs;
   if (!first) return null;
   return (
