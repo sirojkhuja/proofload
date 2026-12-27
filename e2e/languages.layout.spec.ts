@@ -103,7 +103,19 @@ for (const { code, info, texts } of languages) {
     await look('playground connection');
     await step(2);
     await run();
+    await page.getByLabel(t('Requests per second')).fill('40');
+    await page.getByLabel(t('Requests per second')).press('Enter');
+    await page.getByRole('button', { name: t('Run the tests again') }).click();
+    await page.getByText(t('Compare attempts'), { exact: true }).click({ timeout: 45_000 });
     await look('playground test');
+    await step(3);
+    for (const box of await page.locator('textarea').all()) await box.fill('100%');
+    await look('playground explain');
+    await step(4);
+    for (const item of await page.locator('details:not([open]) > summary').all()) {
+      if (await item.isVisible()) await item.click();
+    }
+    await look('playground review');
     expect(errors).toEqual([]);
   });
 }

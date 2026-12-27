@@ -15,15 +15,20 @@ export function Review() {
   const result = useWorkspace((w) => w.result);
   const stale = useWorkspace(isStale);
   const setStep = useWorkspace((w) => w.setStep);
+  const free = useWorkspace((w) => !!w.traffic);
   if (!result || stale) {
     return (
       <>
         <h2>{t('Review@@step')}</h2>
         <p>
           {result
-            ? t(
-                'Your design has changed since the last test. Test it again to get a review of the current version.',
-              )
+            ? free
+              ? t(
+                  'Your design or traffic has changed since the last test. Test it again to get a review of the current version.',
+                )
+              : t(
+                  'Your design has changed since the last test. Test it again to get a review of the current version.',
+                )
             : t('Test your design first. The review is based on the results.')}
         </p>
         <button type="button" className="primary" onClick={() => setStep('test')}>
@@ -35,10 +40,10 @@ export function Review() {
   return (
     <>
       <h2>{t('Review@@step')}</h2>
-      <Verdict />
+      {!free && <Verdict />}
       <SelfCheck />
       <AiReview />
-      <Solutions />
+      {!free && <Solutions />}
     </>
   );
 }
@@ -48,6 +53,7 @@ function SelfCheck() {
   const { rubric, challenge } = useWorkspace((w) => w.pack);
   const answers = useWorkspace((w) => w.answers);
   const setStep = useWorkspace((w) => w.setStep);
+  const free = useWorkspace((w) => !!w.traffic);
   const missing = challenge.questions.filter((q) => !answers[q.id]?.trim());
   return (
     <section>
@@ -55,11 +61,17 @@ function SelfCheck() {
       {missing.length > 0 ? (
         <>
           <p>
-            {plural(
-              missing.length,
-              'Answer the last question to compare your reasoning and unlock the example solutions.',
-              'Answer {n} more questions to compare your reasoning and unlock the example solutions.',
-            )}
+            {free
+              ? plural(
+                  missing.length,
+                  'Answer the last question to compare your reasoning with a strong answer.',
+                  'Answer {n} more questions to compare your reasoning with a strong answer.',
+                )
+              : plural(
+                  missing.length,
+                  'Answer the last question to compare your reasoning and unlock the example solutions.',
+                  'Answer {n} more questions to compare your reasoning and unlock the example solutions.',
+                )}
           </p>
           <button type="button" onClick={() => setStep('explain')}>
             {t('Answer the questions')}
@@ -98,6 +110,8 @@ function AiReview() {
   const result = useWorkspace((w) => w.result)!;
   const answers = useWorkspace((w) => w.answers);
   const review = useWorkspace((w) => w.review);
+  const title = useWorkspace((w) => w.document.title);
+  const { traffic } = result;
   const answered = pack.challenge.questions.some((q) => answers[q.id]?.trim());
   const [connected, setConnected] = useState(() => reviewSession.get() !== null);
   const [busy, setBusy] = useState(false);
@@ -130,6 +144,7 @@ function AiReview() {
           answers,
           evidence,
           outcome: result.outcome,
+          ...(traffic ? { own: { title, traffic } } : {}),
           ...(isEnglish
             ? {}
             : {
@@ -231,10 +246,15 @@ function AiReview() {
             <summary>{t('What happens to your key and your work')}</summary>
             <ul>
               <li>
-                {t(
-                  'Your design, test results, answers and the challenge rubric go straight from this browser to {host}. Proofload has no server that sees them.',
-                  { host: ANTHROPIC.host },
-                )}
+                {traffic
+                  ? t(
+                      'Your design, traffic, test results and answers go straight from this browser to {host}. Proofload has no server that sees them.',
+                      { host: ANTHROPIC.host },
+                    )
+                  : t(
+                      'Your design, test results, answers and the challenge rubric go straight from this browser to {host}. Proofload has no server that sees them.',
+                      { host: ANTHROPIC.host },
+                    )}
               </li>
               <li>
                 {t(
@@ -266,7 +286,7 @@ function AiReview() {
           </button>
         </form>
       )}
-      {!review && (
+      {!review && !traffic && (
         <button
           type="button"
           className="link"
@@ -276,7 +296,7 @@ function AiReview() {
           {example ? t('Hide the example review') : t('See an example review')}
         </button>
       )}
-      {!review && example && <ExampleReview />}
+      {!review && !traffic && example && <ExampleReview />}
     </section>
   );
 }
@@ -319,6 +339,7 @@ function Report({
   const pack = useWorkspace((w) => w.pack);
   const design = useWorkspace((w) => w.document.design);
   const highlight = useWorkspace((w) => w.highlight);
+  const free = useWorkspace((w) => !!w.traffic);
   const nameFor = (id: string) => {
     const node = design.nodes.find((n) => n.id === id);
     return node ? nameOf(node) : id;
@@ -389,10 +410,12 @@ function Report({
       )}
       {'model' in review && (
         <p className="small">
-          {t(
-            'Written by {model}. AI can be wrong, and it does not decide whether your design passes.',
-            { model: review.model },
-          )}
+          {free
+            ? t('Written by {model}. AI can be wrong.', { model: review.model })
+            : t(
+                'Written by {model}. AI can be wrong, and it does not decide whether your design passes.',
+                { model: review.model },
+              )}
           {review.removedCount > 0 &&
             ` ${plural(
               review.removedCount,

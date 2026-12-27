@@ -39,7 +39,9 @@ export function buildEvidenceRegistry(input: {
   const { pack, design, rules, runs, outcome, answers, language = ENGLISH } = input;
   const { t, message } = language;
   const items: EvidenceItem[] = [];
-  const scenarioTitle = (id: string) => pack.scenarios.find((s) => s.id === id)?.title ?? id;
+  // Playground scenarios have English titles with a component name in them.
+  const scenarioTitle = (id: string) =>
+    message(pack.scenarios.find((s) => s.id === id)?.title ?? id);
   const nameOf = (id: string) => {
     const node = design.nodes.find((n) => n.id === id);
     return node ? t(componentName(node)) : id;

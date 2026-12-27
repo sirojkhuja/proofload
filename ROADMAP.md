@@ -20,7 +20,9 @@ If evidence does not make reviews better, we will change direction and offer the
 - [x] Compare any two attempts side by side
 - [x] Russian and Uzbek, and a simple way to add more languages
 - [ ] Native speakers review the Russian and Uzbek texts
-- [ ] A challenge or fix from an outside contributor
+- [x] A fix or feature from an outside contributor
+- [ ] A challenge from an outside contributor
+- [x] Attempts, explanations and reviews in the playground
 
 ## Later: only if learners ask
 

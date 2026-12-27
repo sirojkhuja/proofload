@@ -1,24 +1,15 @@
 import { useEffect, useState } from 'react';
+import { trafficScenarios, type ChallengePackage } from '@proofload/challenge-schema';
 import { METRICS, type Frame, type SimulationEvidence } from '@proofload/domain';
 import type { RequirementResult } from '@proofload/evaluator';
-import { current, message, nameOf, number, showMetric, t } from '../app/language.ts';
+import type { Attempt } from '@proofload/persistence';
+import { message, nameOf, number, showMetric, t } from '../app/language.ts';
 import { StatusIcon } from '../ui/icons.tsx';
-import { AttemptComparison } from './AttemptComparison.tsx';
+import { AttemptComparison, HEADLINES, attemptName } from './AttemptComparison.tsx';
 import { limit } from './Brief.tsx';
 import { isStale, useWorkspace } from './workspace.ts';
 
 const iconFor = (s: RequirementResult['status']) => (s === 'pass' || s === 'fail' ? s : 'none');
-
-/** The first numbers to look at when a design has no targets. */
-const HEADLINES: ReadonlySet<string> = new Set([
-  'success_rate',
-  'full_answer_rate',
-  'p50_latency_ms',
-  'p95_latency_ms',
-  'job_finish_rate',
-  'job_delay_p95_ms',
-  'lost_writes',
-]);
 
 export function Test() {
   const pack = useWorkspace((w) => w.pack);
@@ -249,42 +240,51 @@ export function RunDetails({ runs }: { runs: SimulationEvidence[] }) {
   );
 }
 
-function Attempts() {
+/** The share of successful requests in each test, in one line. */
+function successOf(attempt: Attempt, pack: ChallengePackage): string {
+  const show = (title: string, value: number) =>
+    `${title} ${showMetric({ key: 'success_rate', value })}`;
+  if (attempt.traffic) {
+    const scenarios = trafficScenarios(attempt.traffic, attempt.document.design);
+    return attempt.runs
+      .flatMap((run) => {
+        const title = scenarios.find((s) => s.id === run.scenarioId)?.title;
+        const success = run.systemMetrics.find((m) => m.key === 'success_rate');
+        return title && success ? show(message(title), success.value) : [];
+      })
+      .join(', ');
+  }
+  const main = pack.challenge.requirements.nonFunctional.filter((r) => r.metric === 'success_rate');
+  return attempt.outcome.requirements
+    .flatMap((r) => {
+      if (r.actual === undefined || !main.some((m) => m.id === r.requirementId)) return [];
+      const title = pack.scenarios.find((s) => s.id === r.scenarioId)?.title ?? r.scenarioId;
+      return show(title.toLocaleLowerCase(), r.actual);
+    })
+    .join(', ');
+}
+
+export function Attempts() {
   const attempts = useWorkspace((w) => w.attempts);
-  const replace = useWorkspace((w) => w.replaceDesign);
+  const restore = useWorkspace((w) => w.restore);
   const pack = useWorkspace((w) => w.pack);
   if (attempts.length < 2) return null;
-  const main = pack.challenge.requirements.nonFunctional.filter((r) => r.metric === 'success_rate');
   return (
     <section>
       <h3>{t('Your attempts')}</h3>
       <ol className="attempts" reversed>
-        {attempts.slice(0, 8).map((a) => (
+        {attempts.slice(0, 8).map((a, i) => (
           <li key={a.id}>
             <div className="row">
-              <StatusIcon status={a.outcome.passed ? 'pass' : 'fail'} />
+              {!a.traffic && <StatusIcon status={a.outcome.passed ? 'pass' : 'fail'} />}
               <span>
-                {new Date(a.createdAt).toLocaleTimeString(current.info.locale, {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                })}
+                {attemptName(attempts, i)}
                 <span className="small">
                   {' '}
-                  {t('Success:')}{' '}
-                  {a.outcome.requirements
-                    .filter(
-                      (r) => main.some((m) => m.id === r.requirementId) && r.actual !== undefined,
-                    )
-                    .map((r) => {
-                      const title = pack.scenarios
-                        .find((s) => s.id === r.scenarioId)
-                        ?.title.toLocaleLowerCase();
-                      return `${title} ${showMetric({ key: 'success_rate', value: r.actual! })}`;
-                    })
-                    .join(', ')}
+                  {t('Success:')} {successOf(a, pack)}
                 </span>
               </span>
-              <button type="button" className="link" onClick={() => replace(a.document.design)}>
+              <button type="button" className="link" onClick={() => restore(a)}>
                 {t('Restore')}
               </button>
             </div>

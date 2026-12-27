@@ -4,6 +4,10 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- The playground keeps your attempts, and compares their measurements and traffic
+- Explain a playground design and review it against your own goal, with or without AI
+- Attempts have one name everywhere, and keep their number when old ones are removed
+- Contributors are asked to say when they used AI
 - Russian and Uzbek. Every language is one folder, so anyone can add another one without changing code
 - Five short lessons, each with an experiment that opens in the playground
 - Eight new challenges, ten in total: photo sharing, chat messages, a slow partner, order emails, a news feed, a database crash, a lunch rush and live scores

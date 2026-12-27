@@ -58,8 +58,16 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('button', { name: 'Run the tests again' })).toBeVisible({
       timeout: 45_000,
     });
+    await page.getByRole('button', { name: 'Run the tests again' }).click();
+    await page.getByText('Compare attempts', { exact: true }).click({ timeout: 45_000 });
     await check(page, 'playground test');
     await shot('playground-test');
+    await step(page, 'Explain');
+    for (const box of await page.locator('textarea').all()) await box.fill('100%');
+    await check(page, 'playground explain');
+    await step(page, 'Review');
+    await check(page, 'playground review');
+    await shot('playground-review');
     expect(errors).toEqual([]);
   });
 }

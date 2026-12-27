@@ -31,6 +31,7 @@ interface Quantity {
 const normalUnit = (unit = ''): string => {
   const u = unit.toLowerCase();
   if (u === 'percent') return '%';
+  if (u === 'x') return '×';
   if (u.startsWith('millisecond') || u === 'мс') return 'ms';
   if (u === '/с') return '/s';
   if (u === 'с' || u === 'сек') return 's';

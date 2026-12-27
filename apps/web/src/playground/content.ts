@@ -22,8 +22,8 @@ const ID = 'playground';
 const VERSION = '1.0.0';
 
 /**
- * The workspace and the canvas expect a challenge, so the playground is one without targets, a
- * budget or questions.
+ * The workspace and the canvas expect a challenge, so the playground is one without targets or a
+ * budget.
  */
 export const playgroundPack = (design: Architecture, traffic: Traffic): ChallengePackage => ({
   challenge: {
@@ -44,13 +44,13 @@ export const playgroundPack = (design: Architecture, traffic: Traffic): Challeng
     components: playground.components,
     connectionSettings: ['timeoutMs', 'retries', 'fallback'],
     prediction: { prompt: '', options: [] },
-    questions: [],
+    questions: playground.questions,
     scenarios: [],
     solutions: [],
     flawed: [],
     start: design,
   },
-  rubric: { schemaVersion: 1, version: VERSION, items: [] },
+  rubric: playground.rubric,
   hints: [],
   scenarios: trafficScenarios(traffic, design),
   solutions: [],

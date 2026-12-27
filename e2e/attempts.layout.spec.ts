@@ -12,6 +12,9 @@ test('compares chosen attempts and identifies older test versions', async ({ pag
   const second = page.getByLabel('Second attempt');
   const table = page.getByRole('table', { name: 'Saved attempt results' });
   await expect(first.getByRole('option')).toHaveCount(2);
+  // The list and the comparison use the same names.
+  const [name] = await first.getByRole('option').allTextContents();
+  await expect(page.locator('.attempts li').first()).toContainText(name);
   const firstId = await first.inputValue();
   const secondId = await second.inputValue();
   await expect(table.getByRole('row', { name: 'Verdict Passed Targets missed' })).toBeVisible();

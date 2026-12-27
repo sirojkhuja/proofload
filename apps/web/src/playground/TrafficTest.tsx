@@ -1,58 +1,15 @@
-import type { Traffic } from '@proofload/challenge-schema';
 import { nameOf, t } from '../app/language.ts';
-import { RunControls, RunDetails, ScenarioResult } from '../challenge/Test.tsx';
+import { Attempts, RunControls, RunDetails, ScenarioResult } from '../challenge/Test.tsx';
 import { isStale, useWorkspace } from '../challenge/workspace.ts';
+import { FAILURES, FIELDS } from './traffic.ts';
 
-const FIELDS: { key: NumberKey; label: string; help: string; min: number; max: number }[] = [
-  {
-    key: 'rps',
-    label: t('Requests per second'),
-    help: t('From all users together.'),
-    min: 1,
-    max: 100_000,
-  },
-  {
-    key: 'readPercent',
-    label: t('Reads (%)'),
-    help: t('The rest are writes, which change data.'),
-    min: 0,
-    max: 100,
-  },
-  {
-    key: 'clientTimeoutMs',
-    label: t('Users wait at most (ms)'),
-    help: t('A request that takes longer counts as failed.'),
-    min: 10,
-    max: 60_000,
-  },
-  {
-    key: 'durationS',
-    label: t('Length of the test (s)'),
-    help: t('Simulated time. A test runs much faster than this.'),
-    min: 10,
-    max: 120,
-  },
-  {
-    key: 'spike',
-    label: t('Traffic peak (times normal)'),
-    help: t('Lasts for a third of the test. 1 means no peak.'),
-    min: 1,
-    max: 100,
-  },
-];
-type NumberKey = 'rps' | 'readPercent' | 'clientTimeoutMs' | 'durationS' | 'spike';
-
-const FAILURES: Record<NonNullable<Traffic['failure']>['type'], string> = {
-  down: t('It stops working'),
-  'one-down': t('One instance stops working'),
-  slow: t('It becomes 20 times slower'),
-};
 /** Kinds that run on separate instances, so one of them can fail. */
 const HAS_INSTANCES = new Set(['service', 'worker', 'custom', 'api_gateway', 'cache']);
 
 export function TrafficTest() {
   const traffic = useWorkspace((w) => w.traffic)!;
   const setTraffic = useWorkspace((w) => w.setTraffic);
+  const setStep = useWorkspace((w) => w.setStep);
   const nodes = useWorkspace((w) => w.document.design.nodes);
   const scenarios = useWorkspace((w) => w.pack.scenarios);
   const result = useWorkspace((w) => w.result);
@@ -72,6 +29,11 @@ export function TrafficTest() {
         scenarios
           .filter((s) => result.runs.some((r) => r.scenarioId === s.id))
           .map((s) => <ScenarioResult key={s.id} id={s.id} />)}
+      {result && (
+        <button type="button" onClick={() => setStep('explain')}>
+          {t('Explain your design')}
+        </button>
+      )}
 
       <section>
         <h3>{t('Traffic')}</h3>
@@ -155,6 +117,7 @@ export function TrafficTest() {
           </div>
         )}
       </section>
+      <Attempts />
       {result && <RunDetails runs={result.runs} />}
     </>
   );

@@ -73,6 +73,12 @@ describe('playground', () => {
     },
   );
 
+  it('has a rubric item for every question', () => {
+    const { questions, rubric } = loaded.playground;
+    const asked = questions.flatMap((q) => q.rubricItemIds);
+    expect(asked.toSorted()).toEqual(rubric.items.map((i) => i.id).toSorted());
+  });
+
   it('breaks only the chosen component', () => {
     const { design, traffic } = examples.find((e) => e.id === 'unreliable-partner')!;
     const scenarios = trafficScenarios(traffic, design);

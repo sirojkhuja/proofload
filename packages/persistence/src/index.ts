@@ -36,11 +36,22 @@ export interface Draft {
 /** A finished test. Never changed afterwards, so history stays true when challenges change. */
 export interface Attempt extends TestResult {
   id: string;
+  /** The key of the draft: a challenge id, or `playground:` and the id of the design. */
   challengeId: string;
   createdAt: string;
+  /** Counts up and never changes. Absent on attempts saved before numbers were recorded. */
+  number?: number;
   document: DesignDocument;
   /** Absent on attempts saved before points were recorded. */
   complexityPoints?: number;
+}
+
+/** The number of an attempt in a list with the newest first. Old attempts are counted by place. */
+export function attemptNumber(attempts: Attempt[], index: number): number {
+  const own = attempts[index].number;
+  if (own !== undefined) return own;
+  const known = attempts.findLastIndex((a, i) => i < index && a.number !== undefined);
+  return known < 0 ? attempts.length - index : attempts[known].number! - (index - known);
 }
 
 interface Schema extends DBSchema {
@@ -90,8 +101,15 @@ export class Store {
       .toSorted((a, b) => b.document.updatedAt.localeCompare(a.document.updatedAt));
   }
 
+  /** Deletes the draft and its attempts. */
   async deleteDraft(challengeId: string): Promise<void> {
-    await (await this.#db).delete('drafts', challengeId);
+    const tx = (await this.#db).transaction(['drafts', 'attempts'], 'readwrite');
+    const attempts = tx.objectStore('attempts');
+    const [ids] = await Promise.all([
+      attempts.index('byChallenge').getAllKeys(challengeId),
+      tx.objectStore('drafts').delete(challengeId),
+    ]);
+    await Promise.all([...ids.map((id) => attempts.delete(id)), tx.done]);
   }
 
   async saveDraft(draft: Draft): Promise<void> {

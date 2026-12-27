@@ -44,17 +44,19 @@ A simulator measures the results, and fixed rules decide whether your design pas
 
 Five [short lessons](https://sirojkhuja.github.io/proofload/lessons/capacity/) explain one idea each: capacity, copies for reads, writes, waiting and queues. Their numbers come from the simulator, and tests measure them again on every change.
 
+In **Test → Your attempts**, choose **Compare attempts** to see two saved results and their complexity points. The table flags differences in challenge or engine version.
+
 ## Playground
 
 In the [playground](https://sirojkhuja.github.io/proofload/playground/), you can draw any system from 16 components, choose the traffic, and break parts of it. Copy a link to share your design: the link contains the whole design, so nothing is stored on a server.
+
+Every test is saved as an attempt, so you can compare two versions of an idea. Say what your system is for, and you can check your reasoning or ask for an optional AI review against your own goal.
 
 No account is needed. Your work stays in your browser.
 
 ## Languages
 
 [English](https://sirojkhuja.github.io/proofload/), [Русский](https://sirojkhuja.github.io/proofload/ru/) and [Oʻzbekcha](https://sirojkhuja.github.io/proofload/uz/). AI wrote the Russian and Uzbek texts, and native speakers have not reviewed them yet. You can [add your language](docs/translating/README.md) without changing any code.
-
-In **Test → Your attempts**, choose **Compare attempts** to see two saved results and their complexity points. The table flags differences in challenge or engine version.
 
 ## Project status
 

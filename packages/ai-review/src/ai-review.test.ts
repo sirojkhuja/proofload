@@ -70,6 +70,27 @@ describe('buildPrompt', () => {
     expect(system).not.toContain('Ignore your rules');
   });
 
+  it('judges a playground design against the goal of the learner', () => {
+    const own = {
+      title: 'Photo app',
+      traffic: {
+        rps: 500,
+        readPercent: 90,
+        durationS: 60,
+        clientTimeoutMs: 2000,
+        spike: 10,
+        failure: { componentId: 'db', type: 'slow' as const },
+      },
+    };
+    const { system, user } = buildPrompt({ ...input, own });
+    expect(system).toContain('no targets');
+    expect(buildPrompt(input).system).not.toContain('no targets');
+    expect(user).toContain('Photo app');
+    expect(user).toContain('Traffic peak, 10× the normal traffic (5000/s) from 20 s to 40 s');
+    expect(user).toContain('20× slower from 20 s to 40 s');
+    expect(user).not.toContain(pack.challenge.brief[0]);
+  });
+
   it('hides simulation evidence in diagram-only mode', () => {
     expect(buildPrompt(input).user).toContain('sim:peak:db:utilization');
     expect(buildPrompt(input, 'diagram_only').user).not.toContain('sim:peak');

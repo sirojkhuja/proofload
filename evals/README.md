@@ -42,4 +42,6 @@ Five learners give an early signal, not proof.
 
 ## When to run it again
 
+The cases cover the URL shortener only. Reviews of playground designs use an extra part of the prompt, and have no cases yet.
+
 Run it after any change to the prompt, the model, a rubric or the simulator adapter. Compare the results with the last report before releasing the change.

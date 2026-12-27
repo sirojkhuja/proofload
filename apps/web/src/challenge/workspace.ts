@@ -25,7 +25,13 @@ import {
   runRules,
   type RuleResult,
 } from '@proofload/evaluator';
-import { Store, type Attempt, type Draft, type TestResult } from '@proofload/persistence';
+import {
+  Store,
+  attemptNumber,
+  type Attempt,
+  type Draft,
+  type TestResult,
+} from '@proofload/persistence';
 import type { ReviewReport } from '@proofload/review-contracts';
 import { ENGINE_VERSION, scenarioApplies } from '@proofload/simulator-adapter';
 import { t } from '../app/language.ts';
@@ -81,6 +87,8 @@ export interface Workspace {
   undo: () => void;
   redo: () => void;
   replaceDesign: (design: Architecture) => void;
+  /** Brings back the design of an attempt, and its traffic in the playground. */
+  restore: (attempt: Attempt) => void;
   importDocument: (text: string) => string | null;
   predict: (id: string) => void;
   answer: (questionId: string, text: string) => void;
@@ -358,6 +366,10 @@ export function createWorkspace(
       },
       replaceDesign: (next) =>
         edit((d) => Object.assign(d, structuredClone(next)), { selection: null, highlighted: [] }),
+      restore: ({ document, traffic }) => {
+        get().replaceDesign(document.design);
+        if (traffic) get().setTraffic(traffic);
+      },
       importDocument: (text) => {
         if (text.length > DESIGN_LIMITS.fileBytes)
           return t('This file is too large to be a design.');
@@ -411,26 +423,24 @@ export function createWorkspace(
             ...(traffic ? { traffic } : {}),
           };
           if (controller !== mine) return;
-          if (traffic) {
-            // Without targets there is nothing to compare, so the playground keeps no attempts.
-            set({ result, running: null, playback: endOf(runs[0]) });
-            return;
-          }
+          const { attempts: earlier } = get();
           const attempt: Attempt = {
             ...result,
             id: crypto.randomUUID(),
-            challengeId: challenge.id,
+            challengeId: key,
             createdAt: new Date().toISOString(),
+            number: earlier.length > 0 ? attemptNumber(earlier, 0) + 1 : 1,
             document: structuredClone(document),
-            complexityPoints: designCost(challenge, design),
+            // The playground has no budget, so it has no points.
+            ...(traffic ? {} : { complexityPoints: designCost(challenge, design) }),
           };
-          set((w) => ({
+          set({
             result,
             review: undefined,
-            attempts: [attempt, ...w.attempts].slice(0, 30),
+            attempts: [attempt, ...earlier].slice(0, 30),
             running: null,
             playback: endOf(runs[0]),
-          }));
+          });
           store.addAttempt(attempt).catch(() => set({ saveState: 'unavailable' }));
         } catch (error) {
           if (controller !== mine) return;

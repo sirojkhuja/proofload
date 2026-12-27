@@ -1,8 +1,31 @@
 import { useState } from 'react';
-import type { ChallengePackage } from '@proofload/challenge-schema';
+import { trafficScenarios, type ChallengePackage, type Traffic } from '@proofload/challenge-schema';
+import { METRICS } from '@proofload/domain';
 import { designCost, type RequirementResult } from '@proofload/evaluator';
-import type { Attempt } from '@proofload/persistence';
-import { current, showMetric, t } from '../app/language.ts';
+import { attemptNumber, type Attempt } from '@proofload/persistence';
+import { current, message, nameOf, number, showMetric, t } from '../app/language.ts';
+import { FAILURES, FIELDS } from '../playground/traffic.ts';
+
+/** The first numbers to look at when a design has no targets. */
+export const HEADLINES: ReadonlySet<string> = new Set([
+  'success_rate',
+  'full_answer_rate',
+  'p50_latency_ms',
+  'p95_latency_ms',
+  'job_finish_rate',
+  'job_delay_p95_ms',
+  'lost_writes',
+]);
+
+/** One name for an attempt everywhere, such as "Attempt 3 · 27/12/2026, 10:15". */
+export function attemptName(attempts: Attempt[], index: number): string {
+  const when = new Date(attempts[index].createdAt).toLocaleString(current.info.locale, {
+    // Chrome does not know the names of months in every language.
+    dateStyle: 'short',
+    timeStyle: 'short',
+  });
+  return `${t('Attempt {n}', { n: attemptNumber(attempts, index) })} · ${when}`;
+}
 
 function engineVersions(attempt: Attempt) {
   return [...new Set(attempt.runs.map((run) => run.engineVersion))].toSorted().join(', ');
@@ -34,6 +57,57 @@ function requirements(first: Attempt, second: Attempt) {
   return byRequirement;
 }
 
+interface Row {
+  key: string;
+  label: string;
+  /** The test that a measurement comes from. */
+  test?: string;
+  cells: [string | number, string | number];
+}
+
+/** Playground attempts have no targets, so this compares the main measurements of each test. */
+function measurements(first: Attempt, second: Attempt): Row[] {
+  const rows = new Map<string, Row>();
+  for (const [column, attempt] of [first, second].entries()) {
+    const scenarios = trafficScenarios(attempt.traffic!, attempt.document.design);
+    for (const run of attempt.runs) {
+      // The title names the broken component, so different failures get different rows.
+      const title = scenarios.find((s) => s.id === run.scenarioId)?.title ?? run.scenarioId;
+      for (const metric of run.systemMetrics.filter((m) => HEADLINES.has(m.key))) {
+        const key = JSON.stringify([title, metric.key]);
+        const row = rows.get(key) ?? {
+          key,
+          label: t(METRICS[metric.key].label),
+          test: message(title),
+          cells: [t('Not in this attempt'), t('Not in this attempt')],
+        };
+        row.cells[column] = showMetric(metric);
+        rows.set(key, row);
+      }
+    }
+  }
+  return [...rows.values()];
+}
+
+/** Only what differs, because traffic is usually the same. */
+function trafficChanges(first: Attempt, second: Attempt): Row[] {
+  const failure = ({ traffic, document }: Attempt) => {
+    const broken = document.design.nodes.find((n) => n.id === traffic!.failure?.componentId);
+    return broken ? `${nameOf(broken)}: ${FAILURES[traffic!.failure!.type]}` : t('Nothing fails');
+  };
+  const value = (attempt: Attempt, key: keyof Omit<Traffic, 'failure'>) =>
+    number(attempt.traffic![key]);
+  const rows: Row[] = [
+    ...FIELDS.map(({ key, label }): Row => ({
+      key,
+      label,
+      cells: [value(first, key), value(second, key)],
+    })),
+    { key: 'failure', label: t('Break something'), cells: [failure(first), failure(second)] },
+  ];
+  return rows.filter(({ cells: [left, right] }) => left !== right);
+}
+
 export function AttemptComparison({
   attempts,
   pack,
@@ -58,11 +132,45 @@ export function AttemptComparison({
     (attempt.challengeVersion === pack.challenge.version
       ? designCost(pack.challenge, attempt.document.design)
       : t('Not recorded'));
+  const free = !!first.traffic && !!second.traffic;
+  const verdict = ({ outcome }: Attempt) => (outcome.passed ? t('Passed') : t('Targets missed'));
+  const changes = free ? trafficChanges(first, second) : [];
+  const rows: Row[] = [
+    ...(free
+      ? changes
+      : ([
+          { key: 'verdict', label: t('Verdict'), cells: [verdict(first), verdict(second)] },
+          { key: 'points', label: t('Complexity points'), cells: [points(first), points(second)] },
+          {
+            key: 'challenge',
+            label: t('Challenge version'),
+            cells: [first.challengeVersion, second.challengeVersion],
+          },
+        ] satisfies Row[])),
+    {
+      key: 'engine',
+      label: t('Engine version'),
+      cells: [firstEngine || t('Not recorded'), secondEngine || t('Not recorded')],
+    },
+    ...(free
+      ? measurements(first, second)
+      : [...requirements(first, second)].map(([key, [left, right]]): Row => {
+          const result = left ?? right!;
+          const scenario = pack.scenarios.find((item) => item.id === result.scenarioId);
+          return {
+            key,
+            label: requirementLabel(pack, result),
+            test: scenario?.title ?? result.scenarioId,
+            cells: [measurement(left), measurement(right)],
+          };
+        })),
+  ];
+  const heading = (attempt: Attempt) =>
+    t('Attempt {n}', { n: attemptNumber(attempts, attempts.indexOf(attempt)) });
   const options = (other: Attempt) =>
     attempts.map((attempt, index) => (
       <option key={attempt.id} value={attempt.id} disabled={attempt === other}>
-        {t('Attempt {n}', { n: attempts.length - index })} ·{' '}
-        {new Date(attempt.createdAt).toLocaleString(current.info.locale)}
+        {attemptName(attempts, index)}
       </option>
     ));
 
@@ -92,50 +200,30 @@ export function AttemptComparison({
               : t('These attempts used different engine versions.')}
         </p>
       )}
+      {changes.length > 0 && (
+        <p className="notice">
+          {t('These attempts used different traffic, so a better result can have two causes.')}
+        </p>
+      )}
       <table>
         <caption>{t('Saved attempt results')}</caption>
         <thead>
           <tr>
             <th scope="col">{t('Result')}</th>
-            <th scope="col">{t('First attempt')}</th>
-            <th scope="col">{t('Second attempt')}</th>
+            <th scope="col">{heading(first)}</th>
+            <th scope="col">{heading(second)}</th>
           </tr>
         </thead>
         <tbody>
-          <tr>
-            <th scope="row">{t('Verdict')}</th>
-            <td>{first.outcome.passed ? t('Passed') : t('Targets missed')}</td>
-            <td>{second.outcome.passed ? t('Passed') : t('Targets missed')}</td>
-          </tr>
-          <tr>
-            <th scope="row">{t('Complexity points')}</th>
-            <td>{points(first)}</td>
-            <td>{points(second)}</td>
-          </tr>
-          <tr>
-            <th scope="row">{t('Challenge version')}</th>
-            <td>{first.challengeVersion}</td>
-            <td>{second.challengeVersion}</td>
-          </tr>
-          <tr>
-            <th scope="row">{t('Engine version')}</th>
-            <td>{firstEngine || t('Not recorded')}</td>
-            <td>{secondEngine || t('Not recorded')}</td>
-          </tr>
-          {[...requirements(first, second)].map(([key, [left, right]]) => {
-            const result = left ?? right!;
-            const scenario = pack.scenarios.find((item) => item.id === result.scenarioId);
-            return (
-              <tr key={key}>
-                <th scope="row">
-                  {requirementLabel(pack, result)}{' '}
-                  <span className="small">{scenario?.title ?? result.scenarioId}</span>
-                </th>
-                <td>{measurement(left)}</td>
-                <td>{measurement(right)}</td>
-              </tr>
-            );
-          })}
+          {rows.map(({ key, label, test, cells: [left, right] }) => (
+            <tr key={key}>
+              <th scope="row">
+                {label} {test && <span className="small">{test}</span>}
+              </th>
+              <td>{left}</td>
+              <td>{right}</td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </details>

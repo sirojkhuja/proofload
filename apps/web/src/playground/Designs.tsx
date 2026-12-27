@@ -106,6 +106,7 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
               type="button"
               className="danger"
               onClick={async () => {
+                api.getState().cancel();
                 api.flush();
                 try {
                   await store.deleteDraft(api.key);

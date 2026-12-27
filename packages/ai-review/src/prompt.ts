@@ -1,4 +1,4 @@
-import type { ChallengePackage } from '@proofload/challenge-schema';
+import { trafficScenarios, type ChallengePackage, type Traffic } from '@proofload/challenge-schema';
 import {
   connectionId,
   type Architecture,
@@ -9,7 +9,7 @@ import type { Outcome } from '@proofload/evaluator';
 import type { ReviewPrompt } from './provider.ts';
 
 /** Raise this whenever the prompt changes, and rerun the evaluation set. */
-export const PROMPT_VERSION = '1.1.0';
+export const PROMPT_VERSION = '1.2.0';
 
 /** `diagram_only` exists for the experiment that tests whether evidence improves reviews. */
 export type ReviewMode = 'evidence' | 'diagram_only';
@@ -20,15 +20,29 @@ export interface ReviewInput {
   answers: Record<string, string>;
   evidence: EvidenceItem[];
   outcome: Outcome;
+  /** Set for a playground design, which has a goal and traffic from the learner, and no targets. */
+  own?: { title: string; traffic: Traffic };
   /** The learner's language, with its English name. English if left out. */
   language?: Pick<Language, 'number' | 'decimalComma'> & { name: string };
 }
 
 export const MAX_ANSWER_LENGTH = 2000;
 
-const systemFor = (
-  language: ReviewInput['language'],
-) => `You review system design exercises. The reader is a software engineer who is learning. Your job is to assess their reasoning and help them take the next step.
+const OWN_DESIGN = `
+
+The learner's own design
+- This is not a set exercise. The learner chose the system, the design and the traffic. There are no targets, and nothing passes or fails.
+- The learner's answers say what the system is for. Judge the design against that goal. Treat it as the stated requirement.
+- If the goal is missing or vague, say so, and judge only what the tests show. Do not invent requirements.
+- If the tests do not check the goal, use "nextExperiment" to suggest traffic or a failure that would.`;
+
+const systemFor = ({
+  language,
+  own,
+}: Pick<
+  ReviewInput,
+  'language' | 'own'
+>) => `You review system design exercises. The reader is a software engineer who is learning. Your job is to assess their reasoning and help them take the next step.
 
 What you receive
 - The challenge, its rubric and the learner's design.
@@ -48,7 +62,7 @@ Judging the design
 - Do not ask for features listed as out of scope.
 - The simulator does not model the content of data. Judge freshness and consistency from the learner's answer, and do not cite a measurement for them.
 - Use "critical" only when a check in the evidence failed.
-- If the design is good, say so and return few findings or none. Do not add filler.
+- If the design is good, say so and return few findings or none. Do not add filler.${own ? OWN_DESIGN : ''}
 
 Assessing the answers
 - Assess every rubric item once. Use "not_addressed" if the learner did not write about it, and "unclear" if you cannot tell.
@@ -66,21 +80,38 @@ Writing
     : ''
 }`;
 
+/** Says what was tested. Numbers have no separators, so they read the same in every language. */
+function describeTraffic(traffic: Traffic, design: Architecture): string {
+  const { rps, readPercent, clientTimeoutMs, durationS } = traffic;
+  const tests = trafficScenarios(traffic, design).map(({ title, faults }) => {
+    const [fault] = faults;
+    if (!fault) return title;
+    const when = `from ${fault.atS} s to ${fault.atS + fault.forS} s`;
+    if (fault.type === 'spike') {
+      return `${title}, ${fault.multiplier}× the normal traffic (${rps * fault.multiplier}/s) ${when}`;
+    }
+    return `${title}, ${fault.type === 'slow' ? `${fault.multiplier}× slower ` : ''}${when}`;
+  });
+  return `${rps}/s in total, ${readPercent}% reads and ${100 - readPercent}% writes. Users give up after ${clientTimeoutMs} ms. Each test lasts ${durationS} s. Tests: ${tests.join('; ')}.`;
+}
+
 /** Builds the request. Learner text is always passed as JSON strings, apart from instructions. */
 export function buildPrompt(input: ReviewInput, mode: ReviewMode = 'evidence'): ReviewPrompt {
-  const { pack, design, answers, evidence } = input;
+  const { pack, design, answers, evidence, own } = input;
   const { challenge, rubric } = pack;
   const visible = visibleEvidence(evidence, mode);
   const material = {
-    challenge: {
-      title: challenge.title,
-      brief: challenge.brief,
-      requirements: challenge.requirements.functional,
-      targets: challenge.requirements.nonFunctional.map((r) => r.label),
-      traffic: challenge.traffic.description,
-      assumptions: challenge.assumptions,
-      outOfScope: challenge.outOfScope,
-    },
+    challenge: own
+      ? { title: own.title, traffic: describeTraffic(own.traffic, design) }
+      : {
+          title: challenge.title,
+          brief: challenge.brief,
+          requirements: challenge.requirements.functional,
+          targets: challenge.requirements.nonFunctional.map((r) => r.label),
+          traffic: challenge.traffic.description,
+          assumptions: challenge.assumptions,
+          outOfScope: challenge.outOfScope,
+        },
     rubric: rubric.items.map(({ id, title, strongAnswer, watchFor }) => ({
       id,
       title,
@@ -113,7 +144,7 @@ export function buildPrompt(input: ReviewInput, mode: ReviewMode = 'evidence'): 
     })),
   };
   return {
-    system: systemFor(input.language),
+    system: systemFor(input),
     user: `Review this attempt.\n\n<attempt>\n${JSON.stringify(material, null, 1).replaceAll('<', '\\u003c')}\n</attempt>`,
   };
 }
@@ -124,11 +155,11 @@ export const visibleEvidence = (evidence: EvidenceItem[], mode: ReviewMode): Evi
     : evidence.filter((e) => e.kind === 'rubric_item' || e.kind === 'learner_answer');
 
 /** Text the reviewer may quote numbers from, besides the evidence. */
-export const quotableText = ({ pack, design }: ReviewInput): string =>
+export const quotableText = ({ pack, design, own }: ReviewInput): string =>
   [
     ...pack.challenge.brief,
     ...pack.challenge.assumptions,
-    pack.challenge.traffic.description,
+    own ? describeTraffic(own.traffic, design) : pack.challenge.traffic.description,
     // One value at a time, so two numbers never read as one.
     ...design.nodes.flatMap((n) => Object.values(n.params ?? {}).map((v) => JSON.stringify(v))),
   ].join('\n');

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Draft } from '@proofload/persistence';
+import type { Attempt, Draft } from '@proofload/persistence';
 import { t } from '../app/language.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
 import { Build } from '../challenge/Build.tsx';
+import { Explain } from '../challenge/Explain.tsx';
+import { Review } from '../challenge/Review.tsx';
 import { Playback } from '../challenge/Test.tsx';
 import { Steps, Toolbar } from '../challenge/Lab.tsx';
 import {
@@ -22,6 +24,8 @@ const STEPS: { id: Step; label: string }[] = [
   { id: 'brief', label: t('Designs') },
   { id: 'design', label: t('Build@@step') },
   { id: 'test', label: t('Test@@step') },
+  { id: 'explain', label: t('Explain@@step') },
+  { id: 'review', label: t('Review@@step') },
 ];
 
 /** Remembers which design was open, so a reload shows it again. Works without storage too. */
@@ -43,16 +47,24 @@ const lastOpened = {
   },
 };
 
+const listAttempts = (draft: Draft) =>
+  store.listAttempts(draft.challengeId).catch((): Attempt[] => []);
+
 export default function PlaygroundPage() {
   const [api, setApi] = useState<WorkspaceApi | null>(null);
   const [badLink, setBadLink] = useState(false);
   const current = useRef<WorkspaceApi | null>(null);
 
-  const open = (draft: Draft, step: Step, saveState: 'ready' | 'unavailable' = 'ready') => {
+  const open = (
+    draft: Draft,
+    attempts: Attempt[],
+    step: Step,
+    saveState: 'ready' | 'unavailable' = 'ready',
+  ) => {
     current.current?.getState().cancel();
     current.current?.flush();
     const pack = playgroundPack(draft.document.design, draft.traffic!);
-    const next = createWorkspace(pack, draft, [], saveState);
+    const next = createWorkspace(pack, draft, attempts, saveState);
     next.getState().setStep(step);
     current.current = next;
     lastOpened.set(next.key);
@@ -64,7 +76,7 @@ export default function PlaygroundPage() {
       () => 'ready' as const,
       () => 'unavailable' as const,
     );
-    open(draft, step, saved);
+    open(draft, await listAttempts(draft), step, saved);
   };
 
   useEffect(() => {
@@ -86,7 +98,11 @@ export default function PlaygroundPage() {
       const drafts = await store.listPlaygroundDrafts().catch((): Draft[] => []);
       const latest = drafts.find((d) => d.challengeId === lastOpened.get()) ?? drafts[0];
       if (gone) return;
-      if (latest?.traffic) return open(latest, 'design');
+      if (latest?.traffic) {
+        const attempts = await listAttempts(latest);
+        if (!gone) open(latest, attempts, 'design');
+        return;
+      }
       const [simple] = playground.examples;
       await start(newDraft(simple.design, simple.traffic, t('My first idea')), 'brief');
     };
@@ -145,6 +161,10 @@ function PlaygroundLab({ badLink, open }: { badLink: boolean; open: (draft: Draf
           <TrafficTest />
         ) : step === 'design' ? (
           <Build />
+        ) : step === 'explain' ? (
+          <Explain />
+        ) : step === 'review' ? (
+          <Review />
         ) : (
           <Designs open={open} />
         )}

@@ -1696,5 +1696,50 @@
         ]
       }
     }
-  ]
+  ],
+  "questions": [
+    {
+      "id": "goal",
+      "prompt": "What is this system for, and what must work well?",
+      "help": "For example: who uses it, how fast it must answer, and what must never be lost. Your design is reviewed against this goal.",
+      "rubricItemIds": ["goal"]
+    },
+    {
+      "id": "weakest",
+      "prompt": "Where is the weakest point of your design, and what in your results shows it?",
+      "rubricItemIds": ["weakest"]
+    },
+    {
+      "id": "tradeoff",
+      "prompt": "What did you give up, and which simpler design did you reject?",
+      "rubricItemIds": ["tradeoff"]
+    }
+  ],
+  "rubric": {
+    "schemaVersion": 1,
+    "version": "1.0.0",
+    "items": [
+      {
+        "id": "goal",
+        "title": "Sets a clear goal",
+        "strongAnswer": "Says who uses the system and what matters most, in a way that a test could check. Explains why the chosen traffic is realistic for that goal.",
+        "watchFor": "A goal that fits any system, such as “fast and reliable”, or a test that has nothing to do with the goal.",
+        "evidence": ["simulation", "answer"]
+      },
+      {
+        "id": "weakest",
+        "title": "Finds the weakest point",
+        "strongAnswer": "Names the component that limits the design or does the most damage when it fails, and supports it with a measurement. Says what would happen next if the traffic grew.",
+        "watchFor": "Naming a component without evidence, or saying that the design has no weak point.",
+        "evidence": ["simulation", "structure", "answer"]
+      },
+      {
+        "id": "tradeoff",
+        "title": "Knows what the design costs",
+        "strongAnswer": "Compares the design with a simpler one and gives a reason, linked to the goal, for every part that the simpler one does not have.",
+        "watchFor": "Listing benefits only, or keeping a component that the results do not justify.",
+        "evidence": ["structure", "answer"]
+      }
+    ]
+  }
 }

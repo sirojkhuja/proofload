@@ -112,6 +112,38 @@ test('shows supported findings, drops invented ones and never stores the key', a
   await expect(page.getByLabel('Anthropic API key')).toHaveValue('');
 });
 
+test('reviews a playground design against its own goal', async ({ page }) => {
+  const [finding] = review.findings;
+  const supported = { ...finding, severity: 'high', evidenceRefs: ['sim:normal:success_rate'] };
+  const requests = await mockApi(page, 200, {
+    id: 'msg_1',
+    type: 'message',
+    role: 'assistant',
+    model: 'claude-opus-5-6',
+    content: [{ type: 'text', text: JSON.stringify({ ...review, findings: [supported] }) }],
+    stop_reason: 'end_turn',
+    usage: { input_tokens: 1, output_tokens: 1 },
+  });
+  await page.goto('playground/');
+  await step(page, 'Review');
+  await expect(page.getByText('Test your design first.')).toBeVisible();
+  await step(page, 'Test');
+  await page.getByRole('button', { name: 'Run the tests' }).click();
+  await page.getByRole('button', { name: 'Explain your design' }).click({ timeout: 45_000 });
+  await page.getByLabel(/What is this system for/).fill('Sharing photos with friends.');
+  await page.getByLabel(/Where is the weakest point/).fill('The database.');
+  await page.getByLabel(/What did you give up/).fill('A copy of the database.');
+  await step(page, 'Review');
+  await expect(page.getByText('Sets a clear goal')).toBeVisible();
+  await expect(page.getByText('Example solutions')).toHaveCount(0);
+  await page.getByLabel('Anthropic API key').fill(KEY);
+  await page.getByRole('button', { name: 'Get a review' }).click();
+  await expect(page.getByRole('heading', { name: /The database is overloaded/ })).toBeVisible();
+  expect(requests[0].body).toContain('Sharing photos with friends.');
+  expect(requests[0].body).toContain('My first idea');
+  expect(requests[0].body).not.toContain(KEY);
+});
+
 test('a rejected key leaves the results usable', async ({ page }) => {
   await mockApi(page, 401, {
     type: 'error',

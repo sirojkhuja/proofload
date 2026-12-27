@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { architectureSchema, idSchema, type Architecture } from '@proofload/domain';
-import { allowedComponentSchema, type ScenarioFile } from './schema.ts';
+import {
+  allowedComponentSchema,
+  questionSchema,
+  rubricSchema,
+  type ScenarioFile,
+} from './schema.ts';
 
 /** What the learner tests a playground design with. */
 export const trafficSchema = z.strictObject({
@@ -30,6 +35,9 @@ export const playgroundSchema = z.strictObject({
       }),
     )
     .min(1),
+  /** The same for every design. The first one asks for the goal, because there are no targets. */
+  questions: z.array(questionSchema).min(1).max(4),
+  rubric: rubricSchema,
 });
 export type Playground = z.infer<typeof playgroundSchema>;
 

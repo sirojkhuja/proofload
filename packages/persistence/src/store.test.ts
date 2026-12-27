@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DesignDocument, SimulationEvidence } from '@proofload/domain';
-import { Store, type Attempt, type Draft } from './index.ts';
+import { Store, attemptNumber, type Attempt, type Draft } from './index.ts';
 
 const document: DesignDocument = {
   schemaVersion: 1,
@@ -58,6 +58,28 @@ describe('Store', () => {
     expect(list).toHaveLength(30);
     expect(list[0].id).toBe('a32');
     expect(list[0].runs[0].frames).toEqual([]);
+  });
+
+  it('keeps the number of an attempt when older ones are gone', () => {
+    const list = [
+      { ...attempt(5), number: 32 },
+      { ...attempt(4), number: 31 },
+      attempt(3),
+      attempt(2),
+    ];
+    expect(list.map((_, i) => attemptNumber(list, i))).toEqual([32, 31, 30, 29]);
+    const old = [attempt(2), attempt(1)];
+    expect(old.map((_, i) => attemptNumber(old, i))).toEqual([2, 1]);
+  });
+
+  it('deletes a draft with its own attempts only', async () => {
+    await store.saveDraft(draft);
+    await store.addAttempt(attempt(1));
+    await store.addAttempt({ ...attempt(2), challengeId: 'other' });
+    await store.deleteDraft('url-shortener');
+    expect(await store.loadDraft('url-shortener')).toBeUndefined();
+    expect(await store.listAttempts('url-shortener')).toEqual([]);
+    expect(await store.listAttempts('other')).toHaveLength(1);
   });
 
   it('exports and deletes everything', async () => {

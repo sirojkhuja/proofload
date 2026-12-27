@@ -82,6 +82,8 @@ A lesson is one file in `content/lessons`, with a before-and-after experiment. W
 
 The playground’s components and starting examples are in `content/playground/playground.json`. Unit tests check that every component can be simulated and that every example works under its normal traffic.
 
+The same file has the questions and the rubric for every playground design. They must fit any system, because the learner chooses the goal.
+
 ## Other languages
 
 Write in English. Your texts show up as missing in the [translations](../translating/README.md), and stay English until somebody translates them.
