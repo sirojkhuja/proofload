@@ -69,6 +69,16 @@ CI runs all of these on every pull request.
 - Start commit messages with a type, such as `feat:`, `fix:`, `docs:` or `test:`.
 - Add a test for new behaviour and for every bug you fix.
 
+### If you used AI
+
+AI tools are welcome. Please say so in the pull request, in one sentence: which tool, and what it did. Spelling and autocomplete do not count.
+
+- Read and test everything it wrote. You should be able to explain every change yourself.
+- For a translation, say whether a native speaker has read it.
+- Do not let an agent open pull requests, issues or comments that no person has read.
+
+Saying that you used AI never counts against you. It tells reviewers where to look more carefully.
+
 By contributing, you agree that your work is shared under the [MIT licence](LICENSE), and that you have the right to share it. Do not submit confidential interview questions.
 
 Please follow the [code of conduct](CODE_OF_CONDUCT.md).
