@@ -18,6 +18,7 @@
   "scripts": {
     "dev": "pnpm --filter @proofload/web dev",
     "build": "pnpm --filter @proofload/web build",
+    "build:vercel": "node apps/api/build.ts",
     "preview": "pnpm --filter @proofload/web preview",
     "typecheck": "tsc --noEmit -p .",
     "lint": "oxlint --deny-warnings",

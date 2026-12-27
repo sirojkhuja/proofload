@@ -1,7 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { createDevApi } from '@proofload/api/dev';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { toNodeHandler } from 'better-auth/node';
+import { defineConfig, type Connect, type Plugin } from 'vite';
 import { siteLanguages, type Page, type SiteLanguage } from './pages.ts';
 
 const base = process.env.BASE_PATH ?? '/';
@@ -96,9 +98,30 @@ function staticPages(): Plugin {
   };
 }
 
-export default defineConfig({
+/** Adds accounts to `pnpm dev` and `pnpm preview`, with a database in memory. */
+function localAccounts(): Plugin {
+  let api: ReturnType<typeof createDevApi> | undefined;
+  const serve: Connect.NextHandleFunction = (request, response, next) => {
+    if (!request.url?.startsWith('/api/')) return next();
+    api ??= createDevApi(`http://${request.headers.host}`);
+    api.then(({ handle }) => toNodeHandler(handle)(request, response)).catch(next);
+  };
+  return {
+    name: 'proofload-local-accounts',
+    configureServer: ({ middlewares }) => void middlewares.use(serve),
+    configurePreviewServer: ({ middlewares }) => void middlewares.use(serve),
+  };
+}
+
+export default defineConfig(({ command }) => ({
   base,
-  plugins: [react(), staticPages()],
+  // A static host has no server for accounts, so that build does not mention them.
+  define: {
+    'import.meta.env.VITE_ACCOUNTS': JSON.stringify(
+      command === 'serve' || process.env.ACCOUNTS === 'true',
+    ),
+  },
+  plugins: [react(), staticPages(), localAccounts()],
   worker: { format: 'es' },
   build: { target: 'es2023', chunkSizeWarningLimit: 900 },
-});
+}));
