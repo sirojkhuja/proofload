@@ -433,6 +433,39 @@ footer.band {
   font-weight: 700;
 }
 
+.progress-list {
+  display: grid;
+  list-style: none;
+}
+.progress-list li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  gap: 0.2rem 0.75rem;
+  align-items: center;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.open-mark {
+  width: 12px;
+  height: 12px;
+  margin: 0 4px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+.badge {
+  font-size: 0.875rem;
+  font-weight: 650;
+  color: var(--brand);
+}
+.lesson-list .badge.inline {
+  display: inline;
+}
+@media (max-width: 480px) {
+  .progress-list .small {
+    grid-column: 2 / -1;
+  }
+}
+
 /* Challenge workspace */
 .lab {
   display: grid;
@@ -991,8 +1024,16 @@ blockquote {
   font-weight: 600;
 }
 @media (max-width: 480px) {
-  .site {
+  .site,
+  .site nav {
     gap: 0.9rem;
+  }
+  .site nav {
+    font-size: 0.95rem;
+  }
+  /* The footer has the same link. */
+  .wide-only {
+    display: none;
   }
   /* The logo stays, and screen readers still hear the name. */
   .brand span {

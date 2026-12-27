@@ -3,6 +3,8 @@ import { catalogue } from '../app/catalogue.ts';
 import { current, plural, t } from '../app/language.ts';
 import { lessons } from '../app/lessons.ts';
 import { REPO_URL } from '../app/router.ts';
+import { useProgress } from '../progress/useProgress.ts';
+import { StatusIcon } from '../ui/icons.tsx';
 import { rich } from '../ui/rich.tsx';
 import { LoadRig } from './LoadRig.tsx';
 
@@ -13,6 +15,7 @@ const LEVELS = {
 };
 
 export function Home() {
+  const progress = useProgress();
   return (
     <main id="main">
       <section className="hero">
@@ -52,6 +55,13 @@ export function Home() {
                     { level: LEVELS[c.difficulty], topics: c.topics.join(', ') },
                   )}
                 </p>
+                {progress?.passed.has(c.id) ? (
+                  <p className="row badge">
+                    <StatusIcon status="pass" /> {t('You passed this')}
+                  </p>
+                ) : (
+                  progress?.started.has(c.id) && <p className="badge">{t('In progress')}</p>
+                )}
               </Link>
             </li>
           ))}
@@ -74,6 +84,9 @@ export function Home() {
           {lessons.map((l) => (
             <li key={l.id}>
               <Link to={`lessons/${l.id}/`}>{t(l.title)}</Link>
+              {progress?.lessons.has(l.id) && (
+                <span className="badge inline"> · {t('Finished')}</span>
+              )}
               <span>{t(l.summary)}</span>
             </li>
           ))}

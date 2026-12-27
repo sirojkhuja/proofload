@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Draft } from '@proofload/persistence';
-import { store, useWorkspace, useWorkspaceApi } from '../challenge/workspace.ts';
+import { useWorkspace, useWorkspaceApi } from '../challenge/workspace.ts';
 import { download } from '../ui/download.ts';
 import { current, plural, t } from '../app/language.ts';
 import { href } from '../app/router.ts';
+import { store } from '../app/store.ts';
 import { newDraft, playground } from './content.ts';
 import { toHash } from './share.ts';
 

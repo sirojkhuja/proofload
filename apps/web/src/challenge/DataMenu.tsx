@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import { t } from '../app/language.ts';
 import { navigate } from '../app/router.ts';
+import { store } from '../app/store.ts';
 import { toHash } from '../playground/share.ts';
 import { download } from '../ui/download.ts';
-import { localData, useWorkspace, useWorkspaceApi } from './workspace.ts';
+import { useWorkspace, useWorkspaceApi } from './workspace.ts';
 
 export function DataMenu() {
   const api = useWorkspaceApi();
@@ -73,13 +74,16 @@ export function DataMenu() {
         <button
           type="button"
           onClick={() =>
-            localData.exportAll().then(
+            store.exportAll().then(
               (data) => download('proofload-data.json', data),
               () => setMessage(t('This browser has no saved data to export.')),
             )
           }
         >
           {t('Export everything')}
+        </button>
+        <button type="button" onClick={() => navigate('progress/')}>
+          {t('My progress')}
         </button>
         {confirm ? (
           <div className="confirm">
@@ -94,7 +98,7 @@ export function DataMenu() {
               onClick={async () => {
                 if (confirm === 'delete') {
                   try {
-                    await localData.deleteAll();
+                    await store.deleteAll();
                   } catch {
                     setMessage(
                       t('The saved data could not be deleted. Clear it in your browser settings.'),

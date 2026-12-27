@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- A progress page shows passed challenges, finished lessons and your latest tests
+- Import everything you exported, to move your work to another browser
 - The playground keeps your attempts, and compares their measurements and traffic
 - Explain a playground design and review it against your own goal, with or without AI
 - Attempts have one name everywhere, and keep their number when old ones are removed

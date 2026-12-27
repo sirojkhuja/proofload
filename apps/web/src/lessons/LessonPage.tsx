@@ -6,6 +6,7 @@ import { catalogue } from '../app/catalogue.ts';
 import { loadTexts, plural, showMetric, t } from '../app/language.ts';
 import { lessons } from '../app/lessons.ts';
 import { navigate } from '../app/router.ts';
+import { store } from '../app/store.ts';
 import { toHash } from '../playground/share.ts';
 import { StatusIcon } from '../ui/icons.tsx';
 
@@ -36,7 +37,7 @@ export default function LessonPage({ lesson: english }: { lesson: Lesson }) {
         </section>
       ))}
       <Experiment experiment={lesson.experiment} />
-      <Question question={lesson.question} />
+      <Question lesson={lesson} />
       <section>
         <h2>{t('Use it')}</h2>
         <ul className="lesson-links">
@@ -110,8 +111,9 @@ function Experiment({ experiment }: { experiment: Lesson['experiment'] }) {
   );
 }
 
-function Question({ question }: { question: Lesson['question'] }) {
+function Question({ lesson: { id, question } }: { lesson: Lesson }) {
   const [chosen, setChosen] = useState<string | null>(null);
+  const [finished, setFinished] = useState(false);
   const answer = question.options.find((o) => o.id === chosen);
   return (
     <section>
@@ -124,7 +126,16 @@ function Question({ question }: { question: Lesson['question'] }) {
               type="radio"
               name="lesson-question"
               checked={o.id === chosen}
-              onChange={() => setChosen(o.id)}
+              onChange={() => {
+                setChosen(o.id);
+                // Without storage the lesson still works, it is just not marked.
+                if (o.correct) {
+                  store.finishLesson(id).then(
+                    () => setFinished(true),
+                    () => {},
+                  );
+                }
+              }}
             />
             {o.label}
           </label>
@@ -137,6 +148,7 @@ function Question({ question }: { question: Lesson['question'] }) {
             <span>
               <strong>{answer.correct ? t('Correct.') : t('Not quite.')}</strong>{' '}
               {answer.explanation}
+              {finished && ` ${t('This lesson is marked as finished.')}`}
             </span>
           </p>
         )}

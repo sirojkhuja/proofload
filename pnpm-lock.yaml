@@ -183,6 +183,9 @@ importers:
       idb:
         specifier: 8.0.4
         version: 8.0.4
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
 
   packages/review-contracts:
     dependencies:

@@ -25,16 +25,11 @@ import {
   runRules,
   type RuleResult,
 } from '@proofload/evaluator';
-import {
-  Store,
-  attemptNumber,
-  type Attempt,
-  type Draft,
-  type TestResult,
-} from '@proofload/persistence';
+import { attemptNumber, type Attempt, type Draft, type TestResult } from '@proofload/persistence';
 import type { ReviewReport } from '@proofload/review-contracts';
 import { ENGINE_VERSION, scenarioApplies } from '@proofload/simulator-adapter';
 import { t } from '../app/language.ts';
+import { store } from '../app/store.ts';
 import { simulateAll } from '../workers/simulate.ts';
 
 export type Step = 'brief' | 'design' | 'test' | 'explain' | 'review';
@@ -99,12 +94,6 @@ export interface Workspace {
   setReview: (review: ReviewReport | undefined) => void;
   reset: () => void;
 }
-
-export const store = new Store();
-export const localData = {
-  exportAll: () => store.exportAll(),
-  deleteAll: () => store.deleteAll(),
-};
 
 const UNDO_LIMIT = 100;
 const SAVE_DELAY_MS = 400;
@@ -527,6 +516,8 @@ export function createWorkspace(
     if (keys.every((k) => now[k] === before[k])) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, SAVE_DELAY_MS);
+    // A result took a while to get, so leaving right after the test must not lose it.
+    if (now.result !== before.result) flush();
   });
   return Object.assign(api, { flush, key });
 }

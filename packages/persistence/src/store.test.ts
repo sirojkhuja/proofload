@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { openDB } from 'idb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DesignDocument, SimulationEvidence } from '@proofload/domain';
 import { Store, attemptNumber, type Attempt, type Draft } from './index.ts';
@@ -88,5 +89,67 @@ describe('Store', () => {
     expect(await store.exportAll()).toMatchObject({ drafts: [{}], attempts: [{}] });
     await store.deleteAll();
     expect(await store.exportAll()).toMatchObject({ drafts: [], attempts: [] });
+  });
+
+  it('remembers passed challenges and finished lessons', async () => {
+    const passed = { ...attempt(1), outcome: { passed: true, requirements: [] } };
+    await store.saveDraft(draft);
+    await store.saveDraft({ ...draft, challengeId: 'playground:d1' });
+    await store.addAttempt(passed);
+    await store.addAttempt({ ...passed, id: 'p1', challengeId: 'playground:d1' });
+    await store.finishLesson('capacity');
+    await store.deleteDraft('url-shortener');
+    expect(await store.progress()).toEqual({
+      started: new Set(),
+      passed: new Set(['url-shortener']),
+      lessons: new Set(['capacity']),
+      designs: 1,
+    });
+  });
+
+  it('finds challenges passed before progress was recorded', async () => {
+    const name = `test-${n++}`;
+    const old = await openDB(name, 1, {
+      upgrade(db) {
+        db.createObjectStore('drafts', { keyPath: 'challengeId' });
+        const attempts = db.createObjectStore('attempts', { keyPath: 'id' });
+        attempts.createIndex('byChallenge', 'challengeId');
+      },
+    });
+    await old.put('attempts', { ...attempt(1), outcome: { passed: true, requirements: [] } });
+    await old.put('attempts', { ...attempt(2), challengeId: 'other' });
+    old.close();
+    const upgraded = new Store(name);
+    expect((await upgraded.progress()).passed).toEqual(new Set(['url-shortener']));
+    expect(await upgraded.listAllAttempts()).toHaveLength(2);
+  });
+
+  it('imports an exported file without losing newer work', async () => {
+    const simple = (id: number) => ({ ...attempt(id), runs: [] });
+    await store.saveDraft(draft);
+    await store.saveDraft({ ...draft, challengeId: 'other' });
+    await store.addAttempt(simple(1));
+    await store.finishLesson('capacity');
+    const file = JSON.stringify(await store.exportAll());
+
+    const target = new Store(`test-${n++}`);
+    const newer = {
+      ...draft,
+      document: { ...document, title: 'Newer', updatedAt: '2026-12-27T10:00:00.000Z' },
+    };
+    await target.saveDraft(newer);
+    expect(await target.importAll(file)).toEqual({ added: 3, skipped: 0 });
+    expect((await target.loadDraft('url-shortener'))?.document.title).toBe('Newer');
+    expect(await target.loadDraft('other')).toBeDefined();
+    expect(await target.listAttempts('url-shortener')).toHaveLength(1);
+    expect((await target.progress()).lessons).toEqual(new Set(['capacity']));
+    expect(await target.importAll(file)).toEqual({ added: 0, skipped: 0 });
+  });
+
+  it('refuses other files and leaves out damaged work', async () => {
+    expect(await store.importAll('no')).toBeUndefined();
+    expect(await store.importAll('{"nodes":[]}')).toBeUndefined();
+    const file = { drafts: [draft, { ...draft, answers: 'x' }], attempts: [{ id: 1 }] };
+    expect(await store.importAll(JSON.stringify(file))).toEqual({ added: 1, skipped: 2 });
   });
 });

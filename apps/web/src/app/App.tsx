@@ -14,6 +14,7 @@ function withTexts<T>(page: () => Promise<T>): () => Promise<T> {
 }
 const ChallengePage = lazy(withTexts(() => import('../challenge/ChallengePage.tsx')));
 const LessonPage = lazy(withTexts(() => import('../lessons/LessonPage.tsx')));
+const ProgressPage = lazy(withTexts(() => import('../progress/ProgressPage.tsx')));
 const PlaygroundPage = lazy(withTexts(() => import('../playground/PlaygroundPage.tsx')));
 
 export function Link({
@@ -65,7 +66,9 @@ export function App() {
       ? `${t(lesson.title)} | Proofload`
       : path === 'playground'
         ? `${t('Playground')} | Proofload`
-        : t('Proofload: learn system design by testing it');
+        : path === 'progress'
+          ? `${t('My progress')} | Proofload`
+          : t('Proofload: learn system design by testing it');
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -82,7 +85,10 @@ export function App() {
         </Link>
         <nav aria-label={t('Main')}>
           <Link to="playground/">{t('Playground')}</Link>
-          <a href={REPO_URL}>GitHub</a>
+          <Link to="progress/">{t('My progress')}</Link>
+          <a href={REPO_URL} className="wide-only">
+            GitHub
+          </a>
         </nav>
         <Languages path={path} />
       </header>
@@ -116,6 +122,16 @@ export function App() {
             }
           >
             <PlaygroundPage />
+          </Suspense>
+        ) : path === 'progress' ? (
+          <Suspense
+            fallback={
+              <main id="main" className="page message">
+                {t('Opening your progress…')}
+              </main>
+            }
+          >
+            <ProgressPage />
           </Suspense>
         ) : path === '' ? (
           <Home />

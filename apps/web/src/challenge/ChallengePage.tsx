@@ -48,6 +48,8 @@ function Loaded({ pack }: { pack: ChallengePackage }) {
   useEffect(() => {
     let current: WorkspaceApi | null = null;
     let gone = false;
+    const save = () => current?.flush();
+    window.addEventListener('pagehide', save);
     void openWorkspace(pack).then((opened) => {
       if (gone) return;
       current = opened;
@@ -55,6 +57,7 @@ function Loaded({ pack }: { pack: ChallengePackage }) {
     });
     return () => {
       gone = true;
+      window.removeEventListener('pagehide', save);
       reviewSession.clear();
       current?.getState().cancel();
       current?.flush();

@@ -116,6 +116,10 @@ for (const { code, info, texts } of languages) {
       if (await item.isVisible()) await item.click();
     }
     await look('playground review');
+
+    await page.goto(`${code}/progress/`);
+    await expect(page.locator('h1')).toHaveText(t('My progress'));
+    await look('progress');
     expect(errors).toEqual([]);
   });
 }

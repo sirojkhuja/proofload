@@ -34,6 +34,13 @@ function pagesIn(t: (text: string) => string): Page[] {
         'Draw any system from 16 components, send traffic through it, break parts of it and share it with a link. No account needed.',
       ),
     },
+    {
+      path: 'progress/',
+      title: `${t('My progress')} | Proofload`,
+      description: t(
+        'See which challenges you passed and which lessons you finished, and take your work to another device.',
+      ),
+    },
     ...readdirSync(join(root, 'challenges')).map((id) => {
       const c = read('challenges', id, 'challenge.json');
       return {

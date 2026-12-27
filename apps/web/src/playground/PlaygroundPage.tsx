@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Attempt, Draft } from '@proofload/persistence';
 import { t } from '../app/language.ts';
+import { store } from '../app/store.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
 import { Build } from '../challenge/Build.tsx';
 import { Explain } from '../challenge/Explain.tsx';
@@ -10,7 +11,6 @@ import { Steps, Toolbar } from '../challenge/Lab.tsx';
 import {
   WorkspaceContext,
   createWorkspace,
-  store,
   useWorkspace,
   type Step,
   type WorkspaceApi,
@@ -108,9 +108,12 @@ export default function PlaygroundPage() {
     };
     const onHash = () => void openLink();
     void openFirst();
+    const save = () => current.current?.flush();
+    window.addEventListener('pagehide', save);
     window.addEventListener('hashchange', onHash);
     return () => {
       gone = true;
+      window.removeEventListener('pagehide', save);
       window.removeEventListener('hashchange', onHash);
       current.current?.getState().cancel();
       current.current?.flush();

@@ -52,7 +52,9 @@ In the [playground](https://sirojkhuja.github.io/proofload/playground/), you can
 
 Every test is saved as an attempt, so you can compare two versions of an idea. Say what your system is for, and you can check your reasoning or ask for an optional AI review against your own goal.
 
-No account is needed. Your work stays in your browser.
+## Your progress
+
+The [progress page](https://sirojkhuja.github.io/proofload/progress/) shows which challenges you passed and which lessons you finished. No account is needed. Your work stays in your browser, and you can export it and import it in another one.
 
 ## Languages
 
