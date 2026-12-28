@@ -16,3 +16,4 @@ Short records of decisions that are hard to reverse. Copy the format of an exist
 | [ADR-010](010-pass-or-fail.md)         | Decide pass or fail with rules and measurements only       |
 | [ADR-011](011-share-links.md)          | Put shared playground designs in the link itself           |
 | [ADR-012](012-translations.md)         | One folder for each language, with English text as the key |
+| [ADR-013](013-accounts.md)             | Optional accounts, on Vercel with Postgres                 |

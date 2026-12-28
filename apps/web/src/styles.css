@@ -433,6 +433,13 @@ footer.band {
   font-weight: 700;
 }
 
+.lesson section > ul:not([class]) {
+  padding-left: 1.25rem;
+}
+.moved {
+  padding: 0.75rem clamp(16px, 3vw, 40px);
+  background: var(--warn-soft);
+}
 .progress-list {
   display: grid;
   list-style: none;
@@ -1023,7 +1030,29 @@ blockquote {
   color: var(--ink);
   font-weight: 600;
 }
+.site-end {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
+  margin-left: auto;
+}
+.account-link {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 24px;
+}
 @media (max-width: 480px) {
+  .site-end {
+    gap: 0.75rem;
+  }
+  .account-link span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
   .site,
   .site nav {
     gap: 0.9rem;

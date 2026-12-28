@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useAccount } from '../account/account.ts';
 import { t } from '../app/language.ts';
 import { navigate } from '../app/router.ts';
 import { store } from '../app/store.ts';
@@ -9,6 +10,7 @@ import { useWorkspace, useWorkspaceApi } from './workspace.ts';
 export function DataMenu() {
   const api = useWorkspaceApi();
   const id = useWorkspace((w) => w.pack.challenge.id);
+  const user = useAccount((a) => a.user);
   const file = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -41,7 +43,11 @@ export function DataMenu() {
     <details className="menu" ref={menu}>
       <summary>{t('Your data')}</summary>
       <div className="menu-body">
-        <p className="small">{t('Your work is saved only in this browser.')}</p>
+        <p className="small">
+          {user
+            ? t('Your work is saved in this browser and in your account.')
+            : t('Your work is saved only in this browser.')}
+        </p>
         <button
           type="button"
           onClick={() => download(`${id}-design.json`, api.getState().document)}
@@ -90,7 +96,11 @@ export function DataMenu() {
             <p>
               {confirm === 'reset'
                 ? t('Start again? This clears your design, answers and review. Past attempts stay.')
-                : t('Delete all saved work from this browser? This cannot be undone.')}
+                : user
+                  ? t(
+                      'Delete all saved work from this browser and your account? This cannot be undone.',
+                    )
+                  : t('Delete all saved work from this browser? This cannot be undone.')}
             </p>
             <button
               type="button"
@@ -98,7 +108,7 @@ export function DataMenu() {
               onClick={async () => {
                 if (confirm === 'delete') {
                   try {
-                    await store.deleteAll();
+                    await (user ? store.deleteAll() : store.forget());
                   } catch {
                     setMessage(
                       t('The saved data could not be deleted. Clear it in your browser settings.'),

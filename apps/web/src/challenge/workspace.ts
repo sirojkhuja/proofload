@@ -135,6 +135,8 @@ export const isStale = (w: Workspace): boolean =>
 export type WorkspaceApi = StoreApi<Workspace> & {
   /** Saves waiting changes now. */
   flush: () => void;
+  /** Whether the learner is changing or testing something right now. */
+  busy: () => boolean;
   /** The key of the saved draft. */
   key: string;
 };
@@ -519,7 +521,8 @@ export function createWorkspace(
     // A result took a while to get, so leaving right after the test must not lose it.
     if (now.result !== before.result) flush();
   });
-  return Object.assign(api, { flush, key });
+  const busy = () => saveTimer !== undefined || !!api.getState().running;
+  return Object.assign(api, { flush, busy, key });
 }
 
 /** Never fails: without storage the challenge still works, it just is not saved. */

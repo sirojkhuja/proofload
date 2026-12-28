@@ -73,6 +73,7 @@ jobs:
           HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
 
   deploy:
+    # The old address. It shows where the site has moved to, so learners can take their work along.
     name: Deploy to GitHub Pages
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: [check, content, browser]
@@ -99,6 +100,7 @@ jobs:
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}/
           SITE_URL: ${{ steps.pages.outputs.origin }}
+          VITE_MOVED_TO: ${{ github.repository == 'sirojkhuja/proofload' && 'https://proofload-learn.vercel.app/' || '' }}
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with: { path: apps/web/dist }
       - id: deployment

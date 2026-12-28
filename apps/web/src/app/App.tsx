@@ -1,9 +1,14 @@
 import { Component, Suspense, lazy, useEffect, type MouseEvent, type ReactNode } from 'react';
+import { AccountLink } from '../account/AccountLink.tsx';
 import { Home } from '../home/Home.tsx';
 import { catalogue } from './catalogue.ts';
 import { current, languages, loadTexts, t } from './language.ts';
 import { lessons } from './lessons.ts';
+import { rich } from '../ui/rich.tsx';
 import { REPO_URL, asset, href, hrefIn, navigate, usePath } from './router.ts';
+
+/** Set only for the old site on GitHub Pages. */
+const MOVED_TO = import.meta.env.VITE_MOVED_TO as string | undefined;
 
 /** Loads a page together with the texts that these pages share. */
 function withTexts<T>(page: () => Promise<T>): () => Promise<T> {
@@ -15,6 +20,8 @@ function withTexts<T>(page: () => Promise<T>): () => Promise<T> {
 const ChallengePage = lazy(withTexts(() => import('../challenge/ChallengePage.tsx')));
 const LessonPage = lazy(withTexts(() => import('../lessons/LessonPage.tsx')));
 const ProgressPage = lazy(withTexts(() => import('../progress/ProgressPage.tsx')));
+const AccountPage = lazy(() => import('../account/AccountPage.tsx'));
+const PrivacyPage = lazy(() => import('../account/PrivacyPage.tsx'));
 const PlaygroundPage = lazy(withTexts(() => import('../playground/PlaygroundPage.tsx')));
 
 export function Link({
@@ -68,7 +75,11 @@ export function App() {
         ? `${t('Playground')} | Proofload`
         : path === 'progress'
           ? `${t('My progress')} | Proofload`
-          : t('Proofload: learn system design by testing it');
+          : path === 'account'
+            ? `${t('Account')} | Proofload`
+            : path === 'privacy'
+              ? `${t('Privacy')} | Proofload`
+              : t('Proofload: learn system design by testing it');
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -90,8 +101,24 @@ export function App() {
             GitHub
           </a>
         </nav>
-        <Languages path={path} />
+        <div className="site-end">
+          <AccountLink />
+          <Languages path={path} />
+        </div>
       </header>
+      {MOVED_TO && (
+        <p className="moved">
+          {rich(
+            'Proofload has a new address: <a>open the new site</a>. To take your work with you, export everything on your <b>progress page</b> here and import the file there.',
+            {
+              a: (text) => (
+                <a href={MOVED_TO + hrefIn(current.code, path).slice(asset('').length)}>{text}</a>
+              ),
+              b: (text) => <Link to="progress/">{text}</Link>,
+            },
+          )}
+        </p>
+      )}
       <ErrorBoundary key={path}>
         {challenge ? (
           <Suspense
@@ -132,6 +159,16 @@ export function App() {
             }
           >
             <ProgressPage />
+          </Suspense>
+        ) : path === 'account' || path === 'privacy' ? (
+          <Suspense
+            fallback={
+              <main id="main" className="page message">
+                {t('Opening the page…')}
+              </main>
+            }
+          >
+            {path === 'account' ? <AccountPage /> : <PrivacyPage />}
           </Suspense>
         ) : path === '' ? (
           <Home />

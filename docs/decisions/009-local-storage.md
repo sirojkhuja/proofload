@@ -1,7 +1,7 @@
 # ADR-009: Save work in IndexedDB
 
 - **Date:** 26 December 2026
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-013](013-accounts.md) adds an optional copy in an account
 
 ## Decision
 

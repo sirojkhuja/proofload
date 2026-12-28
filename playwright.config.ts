@@ -23,7 +23,7 @@ export default defineConfig({
   ],
   webServer: {
     command:
-      'BASE_PATH=/proofload/ pnpm build && BASE_PATH=/proofload/ pnpm preview --port 4173 --strictPort',
+      'ACCOUNTS=true BASE_PATH=/proofload/ pnpm build && BASE_PATH=/proofload/ pnpm preview --port 4173 --strictPort',
     url,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

@@ -8,6 +8,8 @@ import { siteLanguages, type Page, type SiteLanguage } from './pages.ts';
 
 const base = process.env.BASE_PATH ?? '/';
 const site = process.env.SITE_URL ?? 'http://localhost:4173';
+/** The address for search engines and shared links. An old site points to the new one. */
+const address = process.env.VITE_MOVED_TO || site + base;
 
 // The page may only talk to itself and to the AI provider the learner chooses to use.
 const policy = [
@@ -33,12 +35,12 @@ const alternates = (path: string) =>
   [...siteLanguages, { prefix: '', locale: 'x-default' }]
     .map(
       ({ prefix, locale }) =>
-        `<link rel="alternate" hreflang="${locale}" href="${site}${base}${prefix}${path}" />`,
+        `<link rel="alternate" hreflang="${locale}" href="${address}${prefix}${path}" />`,
     )
     .join('\n    ');
 
 function render(html: string, page: Page, language: SiteLanguage): string {
-  const url = `${site}${base}${language.prefix}${page.path}`;
+  const url = `${address}${language.prefix}${page.path}`;
   const head = `<title>${escape(page.title)}</title>
     <meta name="description" content="${escape(page.description)}" />
     <link rel="canonical" href="${url}" />
@@ -47,7 +49,7 @@ function render(html: string, page: Page, language: SiteLanguage): string {
     <meta property="og:title" content="${escape(page.title)}" />
     <meta property="og:description" content="${escape(page.description)}" />
     <meta property="og:url" content="${url}" />
-    <meta property="og:image" content="${site}${base}social.png" />
+    <meta property="og:image" content="${address}social.png" />
     <meta property="og:image:alt" content="Proofload: learn system design by testing it" />
     <meta name="twitter:card" content="summary_large_image" />`;
   return html
@@ -87,7 +89,7 @@ function staticPages(): Plugin {
       writeFileSync(join(outDir, '404.html'), render(template, missing, english));
       const urls = siteLanguages
         .flatMap(({ prefix, pages }) =>
-          pages.map((p) => `  <url><loc>${site}${base}${prefix}${p.path}</loc></url>`),
+          pages.map((p) => `  <url><loc>${address}${prefix}${p.path}</loc></url>`),
         )
         .join('\n');
       writeFileSync(

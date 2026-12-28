@@ -2,6 +2,8 @@ import { use, useEffect, useMemo, useRef, useState } from 'react';
 import { localize, type ChallengePackage } from '@proofload/challenge-schema';
 import { challenges } from '../app/content.ts';
 import { loadTexts, t } from '../app/language.ts';
+import { store } from '../app/store.ts';
+import { useReceivedWork } from '../app/work.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
 import { Brief } from './Brief.tsx';
 import { Build } from './Build.tsx';
@@ -45,22 +47,34 @@ export default function ChallengePage({ id }: { id: string }) {
 
 function Loaded({ pack }: { pack: ChallengePackage }) {
   const [api, setApi] = useState<WorkspaceApi | null>(null);
+  const current = useRef<WorkspaceApi | null>(null);
+  // Another device changed this challenge. Work in progress here is newer, so it stays.
+  useReceivedWork(async (ids) => {
+    const open = current.current;
+    if (!open || open.busy()) return;
+    if (ids.includes(`draft:${open.key}`)) {
+      const next = await openWorkspace(pack);
+      if (current.current !== open || open.busy()) return;
+      next.getState().setStep(open.getState().step);
+      current.current = next;
+      setApi(next);
+    } else if (ids.some((id) => id.startsWith('attempt:'))) {
+      open.setState({ attempts: await store.listAttempts(open.key) });
+    }
+  });
   useEffect(() => {
-    let current: WorkspaceApi | null = null;
     let gone = false;
-    const save = () => current?.flush();
-    window.addEventListener('pagehide', save);
     void openWorkspace(pack).then((opened) => {
       if (gone) return;
-      current = opened;
+      current.current = opened;
       setApi(opened);
     });
     return () => {
       gone = true;
-      window.removeEventListener('pagehide', save);
       reviewSession.clear();
-      current?.getState().cancel();
-      current?.flush();
+      current.current?.getState().cancel();
+      current.current?.flush();
+      current.current = null;
     };
   }, [pack]);
 

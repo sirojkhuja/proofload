@@ -23,10 +23,11 @@ If evidence does not make reviews better, we will change direction and offer the
 - [x] A fix or feature from an outside contributor
 - [ ] A challenge from an outside contributor
 - [x] Attempts, explanations and reviews in the playground
+- [x] A progress page
+- [x] Optional accounts, so progress follows you between devices
 
 ## Later: only if learners ask
 
-- Accounts, so progress follows you between devices
 - A hosted AI allowance with strict limits
 - More AI providers and local models
 - Timed interview practice

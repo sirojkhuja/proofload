@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org).
 
 ## Unreleased
 
+- Optional accounts: sign in with GitHub or Google to keep the same work on every device
+- New address: https://proofload-learn.vercel.app
 - A progress page shows passed challenges, finished lessons and your latest tests
 - Import everything you exported, to move your work to another browser
 - The playground keeps your attempts, and compares their measurements and traffic

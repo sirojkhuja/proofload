@@ -23,11 +23,13 @@ async function signIn(name: string) {
     .getSetCookie()
     .map((c) => c.split(';')[0])
     .join('; ');
+  const me = await (await send('/api/me', { headers: { cookie } })).json();
+  const user = me.user.id as string;
   const post = (path: string, body: unknown, headers = {}) =>
     send(path, { method: 'POST', body: JSON.stringify(body), headers: { cookie, ...headers } });
   const sync = async (since: number, changes: SyncItem[] = []) =>
-    (await (await post('/api/sync', { since, changes })).json()) as SyncResponse;
-  return { cookie, post, sync };
+    (await (await post('/api/sync', { user, since, changes })).json()) as SyncResponse;
+  return { cookie, user, post, sync };
 }
 const item = (id: string, minute: number, data: string | null = '{}'): SyncItem => ({
   id,
@@ -101,7 +103,9 @@ describe('accounts', () => {
     const left = await api.db.selectFrom('item').selectAll().execute();
     expect((await leaving.post('/api/auth/delete-user', {})).status).toBe(200);
     expect(await api.db.selectFrom('item').selectAll().execute()).toHaveLength(left.length - 1);
-    expect((await leaving.post('/api/sync', { since: 0, changes: [] })).status).toBe(401);
+    expect(
+      (await leaving.post('/api/sync', { user: leaving.user, since: 0, changes: [] })).status,
+    ).toBe(401);
     expect((await staying.sync(0)).changes).toHaveLength(1);
   });
 });
@@ -163,19 +167,20 @@ describe('sync', () => {
   });
 
   it('refuses strangers, other sites, bad data and too much data', async () => {
-    const { post } = await signIn('limits');
-    const empty = { since: 0, changes: [] };
+    const { post, user } = await signIn('limits');
+    const empty = { user, since: 0, changes: [] };
     const status = async (response: Promise<Response>) => (await response).status;
     const anonymous = send('/api/sync', { method: 'POST', body: JSON.stringify(empty) });
     expect(await status(anonymous)).toBe(401);
     expect(await status(post('/api/sync', empty, { origin: 'https://evil.example' }))).toBe(403);
-    expect(await status(post('/api/sync', { since: -1, changes: [] }))).toBe(400);
-    expect(await status(post('/api/sync', { since: 0, changes: [item('user:x', 1)] }))).toBe(400);
+    expect(await status(post('/api/sync', { ...empty, user: 'someone-else' }))).toBe(401);
+    expect(await status(post('/api/sync', { ...empty, since: -1 }))).toBe(400);
+    expect(await status(post('/api/sync', { ...empty, changes: [item('user:x', 1)] }))).toBe(400);
     expect(await status(post('/api/sync', { x: 'x'.repeat(LIMITS.requestBytes) }))).toBe(413);
     const part = JSON.stringify('x'.repeat(900_000));
     const fill = (n: number) =>
       post('/api/sync', {
-        since: 0,
+        ...empty,
         changes: [0, 1, 2, 3].map((i) => item(`attempt:${n}-${i}`, n, part)),
       });
     let last = 200;

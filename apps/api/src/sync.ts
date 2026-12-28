@@ -19,6 +19,8 @@ const itemSchema = z.object({
   data: z.string().max(LIMITS.itemBytes).nullable(),
 });
 export const syncRequestSchema = z.object({
+  /** The account this browser's work belongs to. Another tab may have signed in to another one. */
+  user: z.string(),
   /** The last revision this browser has seen. Zero asks for everything. */
   since: z.number().int().min(0),
   changes: z.array(itemSchema).max(LIMITS.itemsPerRequest),
@@ -38,7 +40,7 @@ export class AccountFull extends Error {}
 export async function sync(
   db: Db,
   userId: string,
-  { since, changes }: SyncRequest,
+  { since, changes }: Pick<SyncRequest, 'since' | 'changes'>,
 ): Promise<SyncResponse> {
   const saved = changes.length > 0 ? await save(db, userId, changes) : new Set<string>();
 

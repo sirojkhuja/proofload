@@ -248,11 +248,11 @@ function AiReview() {
               <li>
                 {traffic
                   ? t(
-                      'Your design, traffic, test results and answers go straight from this browser to {host}. Proofload has no server that sees them.',
+                      'Your design, traffic, test results and answers go straight from this browser to {host}, not through a Proofload server.',
                       { host: ANTHROPIC.host },
                     )
                   : t(
-                      'Your design, test results, answers and the challenge rubric go straight from this browser to {host}. Proofload has no server that sees them.',
+                      'Your design, test results, answers and the challenge rubric go straight from this browser to {host}, not through a Proofload server.',
                       { host: ANTHROPIC.host },
                     )}
               </li>

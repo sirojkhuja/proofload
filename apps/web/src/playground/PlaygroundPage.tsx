@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { Attempt, Draft } from '@proofload/persistence';
 import { t } from '../app/language.ts';
 import { store } from '../app/store.ts';
+import { useReceivedWork } from '../app/work.ts';
 import { Canvas } from '../canvas/Canvas.tsx';
 import { Build } from '../challenge/Build.tsx';
 import { Explain } from '../challenge/Explain.tsx';
@@ -79,6 +80,19 @@ export default function PlaygroundPage() {
     open(draft, await listAttempts(draft), step, saved);
   };
 
+  // Another device changed this design. Work in progress here is newer, so it stays.
+  useReceivedWork(async (ids) => {
+    const now = current.current;
+    if (!now || now.busy()) return;
+    if (ids.includes(`draft:${now.key}`)) {
+      const draft = await store.loadDraft(now.key);
+      if (!draft?.traffic) return;
+      const attempts = await listAttempts(draft);
+      if (current.current === now && !now.busy()) open(draft, attempts, now.getState().step);
+    } else if (ids.some((id) => id.startsWith('attempt:'))) {
+      now.setState({ attempts: await store.listAttempts(now.key) });
+    }
+  });
   useEffect(() => {
     let gone = false;
     const openLink = async (): Promise<boolean> => {
@@ -108,12 +122,9 @@ export default function PlaygroundPage() {
     };
     const onHash = () => void openLink();
     void openFirst();
-    const save = () => current.current?.flush();
-    window.addEventListener('pagehide', save);
     window.addEventListener('hashchange', onHash);
     return () => {
       gone = true;
-      window.removeEventListener('pagehide', save);
       window.removeEventListener('hashchange', onHash);
       current.current?.getState().cancel();
       current.current?.flush();

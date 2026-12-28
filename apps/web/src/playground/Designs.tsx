@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Draft } from '@proofload/persistence';
+import { useAccount } from '../account/account.ts';
 import { useWorkspace, useWorkspaceApi } from '../challenge/workspace.ts';
 import { download } from '../ui/download.ts';
 import { current, plural, t } from '../app/language.ts';
@@ -12,6 +13,7 @@ const TOO_LARGE = 200_000;
 
 /** The learner's own designs, examples to start from, and ways to take a design elsewhere. */
 export function Designs({ open }: { open: (draft: Draft) => void }) {
+  const user = useAccount((a) => a.user);
   const api = useWorkspaceApi();
   const document = useWorkspace((w) => w.document);
   const retitle = useWorkspace((w) => w.retitle);
@@ -173,7 +175,11 @@ export function Designs({ open }: { open: (draft: Draft) => void }) {
           ))}
         </ul>
         <p className="small">
-          {t('Your designs are saved only in this browser. Starting a new one keeps the others.')}
+          {user
+            ? t('Your designs are saved in your account. Starting a new one keeps the others.')
+            : t(
+                'Your designs are saved only in this browser. Starting a new one keeps the others.',
+              )}
         </p>
       </section>
     </>

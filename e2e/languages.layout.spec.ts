@@ -120,6 +120,12 @@ for (const { code, info, texts } of languages) {
     await page.goto(`${code}/progress/`);
     await expect(page.locator('h1')).toHaveText(t('My progress'));
     await look('progress');
+    await page.goto(`${code}/account/`);
+    await expect(page.getByRole('button', { name: /GitHub/ })).toBeVisible();
+    await look('account');
+    await page.goto(`${code}/privacy/`);
+    await expect(page.locator('h1')).toHaveText(t('Privacy'));
+    await look('privacy');
     expect(errors).toEqual([]);
   });
 }

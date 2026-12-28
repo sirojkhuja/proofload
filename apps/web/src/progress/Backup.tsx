@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react';
 import { MAX_BACKUP_BYTES } from '@proofload/persistence';
+import { useAccount } from '../account/account.ts';
+import { Link } from '../app/App.tsx';
 import { plural, t } from '../app/language.ts';
 import { store } from '../app/store.ts';
 import { download } from '../ui/download.ts';
 
 /** Takes everything to another browser, or deletes it. */
 export function Backup({ onChange }: { onChange: () => Promise<void> }) {
+  const user = useAccount((a) => a.user);
+  const offered = useAccount((a) => a.providers.length > 0);
   const file = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
@@ -43,10 +47,17 @@ export function Backup({ onChange }: { onChange: () => Promise<void> }) {
     <section>
       <h2>{t('Your data')}</h2>
       <p>
-        {t(
-          'Your work is saved only in this browser. To keep a copy or move to another device, export everything and import the file there.',
-        )}
+        {user
+          ? t('Your work is saved in this browser and in your account. You can also export a copy.')
+          : t(
+              'Your work is saved only in this browser. To keep a copy or move to another device, export everything and import the file there.',
+            )}
       </p>
+      {offered && !user && (
+        <p>
+          <Link to="account/">{t('Or sign in, and every device keeps the same work.')}</Link>
+        </p>
+      )}
       <div className="button-row">
         <button
           type="button"
@@ -82,7 +93,13 @@ export function Backup({ onChange }: { onChange: () => Promise<void> }) {
       </div>
       {confirm && (
         <div className="confirm">
-          <p>{t('Delete all saved work from this browser? This cannot be undone.')}</p>
+          <p>
+            {user
+              ? t(
+                  'Delete all saved work from this browser and your account? This cannot be undone.',
+                )
+              : t('Delete all saved work from this browser? This cannot be undone.')}
+          </p>
           <div className="button-row">
             <button
               type="button"
@@ -90,7 +107,7 @@ export function Backup({ onChange }: { onChange: () => Promise<void> }) {
               onClick={async () => {
                 setConfirm(false);
                 try {
-                  await store.deleteAll();
+                  await (user ? store.deleteAll() : store.forget());
                   await onChange();
                   setMessage(t('Everything is deleted.'));
                 } catch {

@@ -144,6 +144,8 @@ export function Home() {
         </p>
         <p>
           <a href={REPO_URL}>{t('Source code and contributing guide on GitHub')}</a>
+          {' · '}
+          <Link to="privacy/">{t('Privacy')}</Link>
         </p>
         <p>
           {!current.info.reviewed &&

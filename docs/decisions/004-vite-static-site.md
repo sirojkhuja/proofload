@@ -1,7 +1,7 @@
 # ADR-004: Build a static site with Vite and host it on GitHub Pages
 
 - **Date:** 26 December 2026
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-013](013-accounts.md) moved the hosting to Vercel
 
 ## Context
 

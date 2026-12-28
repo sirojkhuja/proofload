@@ -8,7 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/sirojkhuja/proofload.git"
   },
-  "homepage": "https://sirojkhuja.github.io/proofload/",
+  "homepage": "https://proofload-learn.vercel.app/",
   "bugs": "https://github.com/sirojkhuja/proofload/issues",
   "type": "module",
   "packageManager": "pnpm@10.32.1",

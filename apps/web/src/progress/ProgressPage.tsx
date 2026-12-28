@@ -5,6 +5,7 @@ import { catalogue } from '../app/catalogue.ts';
 import { current, plural, t } from '../app/language.ts';
 import { lessons } from '../app/lessons.ts';
 import { store } from '../app/store.ts';
+import { useReceivedWork } from '../app/work.ts';
 import { StatusIcon } from '../ui/icons.tsx';
 import { Backup } from './Backup.tsx';
 
@@ -29,6 +30,7 @@ export default function ProgressPage() {
     }
   }, []);
   useEffect(() => void load(), [load]);
+  useReceivedWork(() => void load());
 
   if (!saved) {
     return (

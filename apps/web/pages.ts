@@ -41,6 +41,16 @@ function pagesIn(t: (text: string) => string): Page[] {
         'See which challenges you passed and which lessons you finished, and take your work to another device.',
       ),
     },
+    {
+      path: 'account/',
+      title: `${t('Account')} | Proofload`,
+      description: t('Sign in to keep your work the same on every device. An account is optional.'),
+    },
+    {
+      path: 'privacy/',
+      title: `${t('Privacy')} | Proofload`,
+      description: t('What Proofload stores about you, where, and how to delete it.'),
+    },
     ...readdirSync(join(root, 'challenges')).map((id) => {
       const c = read('challenges', id, 'challenge.json');
       return {

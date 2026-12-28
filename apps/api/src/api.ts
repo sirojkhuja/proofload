@@ -51,7 +51,12 @@ export function createApi({ db, origin, secret, providers, extra }: ApiOptions) 
       },
     },
     // On by default, except where the library believes that it runs in a test.
-    advanced: { disableOriginCheck: false, disableCSRFCheck: false },
+    advanced: {
+      disableOriginCheck: false,
+      disableCSRFCheck: false,
+      // Counts sign-ins for each visitor, in memory only. Vercel sets this header itself.
+      ipAddress: { ipAddressHeaders: ['x-vercel-forwarded-for'] },
+    },
     telemetry: { enabled: false },
   } satisfies BetterAuthOptions;
   const auth = betterAuth(options);
@@ -76,6 +81,7 @@ export function createApi({ db, origin, secret, providers, extra }: ApiOptions) 
     }
     const parsed = syncRequestSchema.safeParse(body);
     if (!parsed.success) return json({ error: 'invalid' }, 400);
+    if (parsed.data.user !== user.id) return json({ error: 'signed_out' }, 401);
     try {
       return json(await sync(db, user.id, parsed.data));
     } catch (error) {

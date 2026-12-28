@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto';
 import { openDB } from 'idb';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DesignDocument, SimulationEvidence } from '@proofload/domain';
-import { Store, attemptNumber, type Attempt, type Draft } from './index.ts';
+import { Store, attemptNumber, type Attempt, type Draft, type SyncItem } from './index.ts';
 
 const document: DesignDocument = {
   schemaVersion: 1,
@@ -151,5 +151,120 @@ describe('Store', () => {
     expect(await store.importAll('{"nodes":[]}')).toBeUndefined();
     const file = { drafts: [draft, { ...draft, answers: 'x' }], attempts: [{ id: 1 }] };
     expect(await store.importAll(JSON.stringify(file))).toEqual({ added: 1, skipped: 2 });
+  });
+
+  describe('with an account', () => {
+    /** Stands for the server: the latest change wins, and each request is a revision. */
+    function createServer() {
+      const items = new Map<string, SyncItem & { revision: number }>();
+      let revision = 0;
+      return async (browser: Store) => {
+        const { items: sent } = await browser.changesToSend();
+        const since = (await browser.account())!.revision;
+        if (sent.length > 0) revision++;
+        for (const item of sent) {
+          const known = items.get(item.id);
+          if (!known || item.changedAt > known.changedAt) items.set(item.id, { ...item, revision });
+        }
+        const news = [...items.values()].filter((i) => i.revision > since);
+        const received = await browser.receive(news, revision);
+        await browser.markSent(sent);
+        return { sent: sent.map((i) => i.id), received };
+      };
+    }
+    const titled = (title: string): Draft => ({ ...draft, document: { ...document, title } });
+    const titleIn = async (s: Store) => (await s.loadDraft('url-shortener'))?.document.title;
+    let other: Store;
+    let sync: ReturnType<typeof createServer>;
+    beforeEach(async () => {
+      other = new Store(`test-${n++}`);
+      sync = createServer();
+      await store.joinAccount('ada');
+      await other.joinAccount('ada');
+    });
+
+    it('brings work to another browser, and sends nothing twice', async () => {
+      await store.saveDraft(draft);
+      await store.addAttempt({ ...attempt(1), runs: [] });
+      await store.finishLesson('capacity');
+      expect((await sync(store)).sent).toHaveLength(3);
+      expect(await sync(store)).toEqual({ sent: [], received: [] });
+      expect((await sync(other)).received).toHaveLength(3);
+      expect(await sync(other)).toEqual({ sent: [], received: [] });
+      expect(await other.loadDraft('url-shortener')).toEqual(draft);
+      expect(await other.listAttempts('url-shortener')).toHaveLength(1);
+      expect((await other.progress()).lessons).toEqual(new Set(['capacity']));
+    });
+
+    it('keeps the latest change', async () => {
+      await store.saveDraft(titled('First'));
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      await other.saveDraft(titled('Second'));
+      await sync(other);
+      await sync(store);
+      expect(await titleIn(store)).toBe('Second');
+      // Also when the clock of this browser is behind.
+      vi.spyOn(Date, 'now').mockReturnValue(0);
+      await store.saveDraft(titled('Third'));
+      vi.restoreAllMocks();
+      await sync(store);
+      await sync(other);
+      expect(await titleIn(other)).toBe('Third');
+    });
+
+    it('deletes everywhere, or only here', async () => {
+      await store.saveDraft(draft);
+      await sync(store);
+      await sync(other);
+      await other.forget();
+      await other.joinAccount('ada');
+      await sync(other);
+      expect(await other.loadDraft('url-shortener')).toBeDefined();
+      await other.deleteAll();
+      await sync(other);
+      await sync(store);
+      expect(await store.loadDraft('url-shortener')).toBeUndefined();
+    });
+
+    it('keeps a change that was made while sending', async () => {
+      await store.saveDraft(titled('First'));
+      const { items } = await store.changesToSend();
+      await store.saveDraft(titled('Second'));
+      await store.markSent(items);
+      expect((await store.changesToSend()).items).toHaveLength(1);
+    });
+
+    it('sends everything again after moving to another account', async () => {
+      await store.saveDraft(draft);
+      await store.addAttempt(attempt(1));
+      await store.deleteDraft('url-shortener');
+      await store.finishLesson('capacity');
+      await sync(store);
+      await store.joinAccount('grace');
+      expect((await store.changesToSend()).items.map((i) => i.id)).toEqual([
+        'done:lesson:capacity',
+      ]);
+    });
+
+    it('ignores what it cannot read', async () => {
+      const at = '2026-12-26T10:00:00.000Z';
+      const bad = [
+        { id: 'draft:x', changedAt: at, data: '{' },
+        { id: 'draft:x', changedAt: at, data: JSON.stringify(draft) },
+        { id: 'attempt:x', changedAt: at, data: '{}' },
+        { id: 'toString:x', changedAt: at, data: '{}' },
+      ];
+      expect(await store.receive(bad, 4)).toEqual([]);
+      expect((await store.account())?.revision).toBe(4);
+    });
+
+    it('sends the chart data of no test, and keeps its own', async () => {
+      const run = { runId: 'r', frames: [{ t: 1 }] } as unknown as SimulationEvidence;
+      const result = { ...attempt(1), runs: [run] };
+      await store.saveDraft({ ...draft, result });
+      const { items } = await store.changesToSend();
+      expect(JSON.parse(items[0].data!).result.runs[0].frames).toEqual([]);
+      expect((await store.loadDraft('url-shortener'))?.result?.runs[0].frames).toHaveLength(1);
+    });
   });
 });

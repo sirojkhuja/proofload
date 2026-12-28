@@ -12,11 +12,14 @@ Only the latest version, on the `main` branch and the public site, gets security
 
 - Anything that exposes a learner's API key
 - A challenge or design file that runs code in the page
+- Reading or changing another learner's work or account
 - Learner text that makes the AI review show false results
 
 ## How the app protects learners
 
-- There is no server or account. Work is saved only in the learner's browser.
+- Accounts are optional. Without one, work is saved only in the learner's browser.
+- With an account, the server stores a name, an email address and the learner's work. It stores no provider tokens, IP addresses or passwords. Every request for work is limited to the signed-in learner.
+- The browser checks work from the server against the same schemas as an imported file.
 - An API key is kept in memory for the visit. It is not saved, logged or put in a URL, and it is sent only to the AI provider.
 - The page's Content Security Policy allows connections only to the site itself and `api.anthropic.com`.
 - Design and challenge files are checked against strict schemas and size limits. They are never executed.

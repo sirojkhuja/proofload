@@ -1,6 +1,6 @@
 # Architecture
 
-Proofload is a static website. The simulation, checks and storage all run in the browser. There is no server.
+Proofload is a static website. The simulation, checks and storage all run in the browser. An optional server only handles sign-in and keeps a copy of a learner's work, so several devices stay the same.
 
 ## From a design to a review
 
@@ -45,9 +45,21 @@ flowchart BT
   web --> challenge-loader
   web --> ai-review
   web --> persistence
+  web -.->|HTTP only| api
 ```
 
 Packages never import from `apps/web`.
+
+## Accounts
+
+```mermaid
+flowchart LR
+  P[Pages] <--> D[(Browser storage)]
+  D <-->|changes, latest wins| A["/api/sync"]
+  A <--> N[(Postgres)]
+```
+
+Pages only ever use the browser's storage, so they work without an account or a connection. `packages/persistence` records what changed, `apps/web/src/account` exchanges it, and `apps/api` stores it. [ADR-013](../decisions/013-accounts.md) explains why.
 
 ## What the evidence check cannot do
 
