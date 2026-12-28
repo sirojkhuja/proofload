@@ -1,6 +1,7 @@
 // Builds the site and the API for Vercel: https://vercel.com/docs/build-output-api
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
@@ -32,7 +33,7 @@ await build({
     ssr: 'src/vercel.ts',
     target: 'node22',
     outDir: join(output, 'functions/api.func'),
-    rollupOptions: { output: { entryFileNames: 'index.mjs' } },
+    rollupOptions: { output: { entryFileNames: 'index.mjs', chunkFileNames: '[name]-[hash].mjs' } },
   },
 });
 write('functions/api.func/.vc-config.json', {
@@ -66,6 +67,44 @@ write('config.json', {
     { src: '/.*', status: 404, dest: '/404.html' },
   ],
 });
+
+/** Vercel does not guess the module format of a `.js` file, so this check must not either. */
+const STRICT = ['--no-experimental-detect-module'];
+
+/**
+ * Starts the function the way Vercel does: alone in a folder, with every variable set. This stops a
+ * version that cannot start from going live.
+ */
+function tryFunction(): void {
+  const folder = mkdtempSync(join(tmpdir(), 'proofload-api-'));
+  try {
+    cpSync(join(output, 'functions/api.func'), folder, { recursive: true });
+    const script = `
+      const { default: api } = await import('./index.mjs');
+      const answer = await api.fetch(new Request('https://example.com/api/me'));
+      const { providers } = await answer.json();
+      if (providers.join() !== 'github,google') throw new Error('unexpected answer');
+      process.exit(0);`;
+    execFileSync(process.execPath, [...STRICT, '--input-type=module', '--eval', script], {
+      cwd: folder,
+      stdio: ['ignore', 'inherit', 'inherit'],
+      timeout: 30_000,
+      env: {
+        PATH: env.PATH,
+        SITE_URL: 'https://example.com',
+        DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none',
+        BETTER_AUTH_SECRET: 'only-for-this-check-0123456789abcdef',
+        GITHUB_CLIENT_ID: 'x',
+        GITHUB_CLIENT_SECRET: 'x',
+        GOOGLE_CLIENT_ID: 'x',
+        GOOGLE_CLIENT_SECRET: 'x',
+      },
+    });
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+tryFunction();
 
 if (env.VERCEL_ENV === 'production') {
   const entry = pathToFileURL(join(output, 'functions/api.func/index.mjs')).href;
