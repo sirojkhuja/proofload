@@ -33,6 +33,9 @@ export async function prepare(): Promise<void> {
   await api?.migrate();
 }
 
+/** Resolves when the sign-in library has loaded all its parts. The build checks that it does. */
+export const ready = async (): Promise<boolean> => !!(await api?.auth.$context);
+
 const off = (request: Request) =>
   new URL(request.url).pathname === '/api/me'
     ? Response.json({ providers: [], user: null })

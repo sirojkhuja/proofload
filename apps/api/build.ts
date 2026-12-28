@@ -80,10 +80,10 @@ function tryFunction(): void {
   try {
     cpSync(join(output, 'functions/api.func'), folder, { recursive: true });
     const script = `
-      const { default: api } = await import('./index.mjs');
+      const { default: api, ready } = await import('./index.mjs');
       const answer = await api.fetch(new Request('https://example.com/api/me'));
       const { providers } = await answer.json();
-      if (providers.join() !== 'github,google') throw new Error('unexpected answer');
+      if (providers.join() !== 'github,google' || !(await ready())) throw new Error('not ready');
       process.exit(0);`;
     execFileSync(process.execPath, [...STRICT, '--input-type=module', '--eval', script], {
       cwd: folder,
